@@ -28,10 +28,10 @@ require forgejo.romaine.life/romaine-life/buildinfo v0.1.1
 import "forgejo.romaine.life/romaine-life/buildinfo"
 
 func main() {
-	if buildinfo.AnswerVersion(os.Args[1:], os.Stdout) {
-		return
-	}
-	...
+    if buildinfo.AnswerVersion(os.Args[1:], os.Stdout) {
+        return
+    }
+    ...
 }
 ```
 
