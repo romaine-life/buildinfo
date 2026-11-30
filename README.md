@@ -21,11 +21,11 @@ until shared packages got repositories of their own
 ## Using it
 
 ```text
-require github.com/romaine-life/buildinfo v0.1.0
+require forgejo.romaine.life/romaine-life/buildinfo v0.1.1
 ```
 
 ```go
-import "github.com/romaine-life/buildinfo"
+import "forgejo.romaine.life/romaine-life/buildinfo"
 
 func main() {
 	if buildinfo.AnswerVersion(os.Args[1:], os.Stdout) {
@@ -40,7 +40,7 @@ A program's `.goreleaser.yaml` stamps it:
 ```yaml
 ldflags: >-
   -s -w
-  {{ if isEnvSet "VERSION" }}-X github.com/romaine-life/buildinfo.version={{ .Env.VERSION }}{{ end }}
+  {{ if isEnvSet "VERSION" }}-X forgejo.romaine.life/romaine-life/buildinfo.version={{ .Env.VERSION }}{{ end }}
 ```
 
 ## Testing

@@ -1,4 +1,4 @@
-module github.com/romaine-life/buildinfo
+module forgejo.romaine.life/romaine-life/buildinfo
 
 go 1.26.1
 
