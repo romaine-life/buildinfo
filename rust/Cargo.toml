@@ -11,10 +11,15 @@ publish = false
 # Pacific time from a copy of the IANA zones built into the program, as the Go package's
 # time/tzdata was, so a PC's own copy (Windows has none) never matters.
 jiff = { version = "0.2.38", default-features = false, features = ["std", "tzdb-bundle-always"] }
+# The panel's widths and line breaks, by grapheme cluster as the Go package's uniseg counts
+# them: the house's port of it.
+uniseg = { git = "https://forgejo.romaine.life/romaine-life/uniseg", tag = "v0.1.0" }
 
 # The image this process mapped (QueryFullProcessImageNameW).
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
 
 [dev-dependencies]
+# The comparison with Go reads the cases the Go wrote (compare.rs).
+serde_json = "1.0.154"
 tempfile = "3.27.0"

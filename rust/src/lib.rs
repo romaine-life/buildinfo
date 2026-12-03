@@ -1,9 +1,8 @@
 //! What a home program was built from, as the Go package
 //! `forgejo.romaine.life/romaine-life/buildinfo` gives it: the release CI stamped, the
-//! answer to `--version` alone (PIPT-48), and the lines of a terminal app's palette "info"
-//! panel: its repo and link, version, build time in Pacific time, where it runs from and
-//! its checkout under `D:\repos`. The panel's layout (Go's `Panel`) comes with the shared
-//! uniseg crate, whose cell widths it needs.
+//! answer to `--version` alone (PIPT-48), and the lines and layout of a terminal app's
+//! palette "info" panel: its repo and link, version, build time in Pacific time, where it
+//! runs from and its checkout under `D:\repos`.
 //!
 //! The release suite stamps a build through the environment it compiles in, which this
 //! crate reads at compile time: `VERSION` (the release, `v1.0.<n>`), `GITHUB_REPOSITORY`
@@ -21,6 +20,9 @@ use jiff::tz::TimeZone;
 mod gotime;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod compare;
 
 /// What `termconsole`'s palette returns for [`PALETTE_ROW`].
 pub const PALETTE_ACTION: &str = "info";
@@ -397,4 +399,73 @@ fn executable() -> Result<String, String> {
     let resolved: std::path::PathBuf = std::fs::canonicalize(&exe)
         .map_err(|e| format!("lstat {}: {}", exe.display(), reason(&e)))?;
     Ok(resolved.display().to_string())
+}
+
+/// Lays `lines` out as plain rows for a text area of this size, no row wider than `width`
+/// and no more rows than `height`, as Go's `Panel` does. The last row says how to close it.
+pub fn panel(lines: &[Line], width: usize, height: usize) -> Vec<String> {
+    let (width, height) = (width.max(1), height.max(1));
+    let column = lines
+        .iter()
+        .map(|l| uniseg::string_width(&l.label) + 2)
+        .max()
+        .unwrap_or(0);
+    let mut rows = vec![split("Info", width).swap_remove(0), String::new()];
+    for l in lines {
+        let value = clean(&l.value);
+        if width < column + 16 {
+            rows.extend(split(&format!("{}: {}", l.label, value), width));
+            continue;
+        }
+        let mut label = format!(
+            "{}{}",
+            l.label,
+            " ".repeat(column - uniseg::string_width(&l.label))
+        );
+        for part in split(&value, width - column) {
+            rows.push(format!("{label}{part}"));
+            label = " ".repeat(column);
+        }
+    }
+    rows.push(String::new());
+    let mut closing = "Any key closes this";
+    if rows.len() + 1 > height {
+        rows.truncate(height - 1);
+        closing = "Enlarge to read it all. Any key closes this";
+    }
+    rows.push(split(closing, width).swap_remove(0));
+    rows
+}
+
+/// Keeps an error's text from moving the cursor or breaking a row.
+fn clean(s: &str) -> String {
+    s.chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect()
+}
+
+/// `s` in rows no wider than `width`, broken between grapheme clusters, a cluster wider than
+/// a row written as `?`.
+fn split(s: &str, width: usize) -> Vec<String> {
+    let mut rows = Vec::new();
+    let mut row = String::new();
+    let mut used = 0;
+    let (mut rest, mut state) = (s, -1);
+    while !rest.is_empty() {
+        let (cluster, after, w, next) = uniseg::first_grapheme_cluster_in_string(rest, state);
+        (rest, state) = (after, next);
+        if used > 0 && used + w > width {
+            rows.push(std::mem::take(&mut row));
+            used = 0;
+        }
+        if w > width {
+            row.push('?');
+            used += 1;
+            continue;
+        }
+        row.push_str(cluster);
+        used += w;
+    }
+    rows.push(row);
+    rows
 }

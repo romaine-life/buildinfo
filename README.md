@@ -66,7 +66,7 @@ fn main() {
 | `Version()`, `Tag()` | `version()`, `tag()` |
 | `Read(now) []Line` | `read(now: SystemTime) -> Vec<Line>` |
 | `PaletteRow`, `PaletteAction` | `PALETTE_ROW`, `PALETTE_ACTION` |
-| `Panel(lines, width, height)` | not yet: it comes with the shared uniseg crate, whose cell widths it needs |
+| `Panel(lines, width, height)` | `panel(lines, width, height) -> Vec<String>`, its widths and breaks from the uniseg crate |
 
 The crate reads the release's stamps when it compiles, from the environment the release
 suite builds in: `VERSION`, `GITHUB_REPOSITORY`, `GITHUB_SERVER_URL` and `BUILD_TIME`. Nothing
@@ -77,6 +77,16 @@ Measured against the Go on 1,390 cases (build times, checkouts, odd stamps), the
 on all but two kinds of stamp no release writes: a build time in the last day of year 9999
 (past the Rust time library's range), and a time of digits alone, which Rust reads as Unix
 seconds.
+
+The panel's layout was compared on its own: 5,000 generated panels (labels and values of
+wide, ambiguous and zero-width characters, emoji sequences, flags, keycaps, combining marks
+and controls, at sizes from below 1 to 87 by 27), every row the same as Go's.
+`compare_test.go` and `rust/src/compare.rs` run it when `CMP_DIR` names an empty folder:
+
+```text
+CMP_DIR=<folder> go test -run TestComparePanel .
+CMP_DIR=<folder> cargo test panel_as_go -- --nocapture
+```
 
 ## Testing
 

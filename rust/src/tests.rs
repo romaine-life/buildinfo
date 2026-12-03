@@ -177,6 +177,66 @@ fn built_reads_unix_seconds_and_go_milliseconds() {
 }
 
 #[test]
+fn panel_fits_and_keeps_its_closing_line() {
+    let repos = tempfile::tempdir().unwrap();
+    let lines = FIXTURE.lines(
+        &ok("C:\\Program Files\\at-home\\at-home-tools\\v1.0.90\\界👩\u{200d}💻.exe"),
+        repos.path(),
+        soon(),
+    );
+    for (width, height) in [
+        (1, 1),
+        (2, 3),
+        (12, 6),
+        (24, 8),
+        (40, 20),
+        (80, 24),
+        (200, 50),
+    ] {
+        let rows = panel(&lines, width, height);
+        assert!(
+            rows.len() <= height,
+            "{width}x{height}: {} rows",
+            rows.len()
+        );
+        for row in &rows {
+            assert!(
+                uniseg::string_width(row) <= width,
+                "{width}x{height} overflow: {row:?}"
+            );
+        }
+        assert!(
+            !rows.last().unwrap().is_empty(),
+            "{width}x{height}: no closing line in {rows:?}"
+        );
+    }
+    let rows = panel(&lines, 80, 24);
+    assert_eq!(rows[0], "Info");
+    assert_eq!(rows.last().unwrap(), "Any key closes this");
+    assert!(
+        panel(&lines, 80, 4)[3].starts_with("Enlarge"),
+        "a panel cut short must say so"
+    );
+}
+
+#[test]
+fn panel_wraps_long_values_without_losing_them() {
+    let long = r"C:\Program Files\at-home\at-home-tools\v1.0.90\activity.exe";
+    let rows = panel(&[Line::new("Installed", long)], 30, 20);
+    let joined: String = rows[2..rows.len() - 2]
+        .iter()
+        .map(|row| &row["Installed  ".len()..])
+        .collect();
+    assert_eq!(joined, long);
+}
+
+#[test]
+fn panel_cannot_carry_terminal_controls() {
+    let joined = panel(&[Line::new("Installed", "bad\x1b[31m\r\npath\x07")], 80, 24).join("\n");
+    assert!(!joined.contains(['\x1b', '\r', '\x07']), "{joined:?}");
+}
+
+#[test]
 fn palette_row_fits_the_palette_columns() {
     let (name, action) = PALETTE_ROW
         .split_once('\t')
