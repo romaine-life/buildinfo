@@ -43,6 +43,41 @@ ldflags: >-
   {{ if isEnvSet "VERSION" }}-X forgejo.romaine.life/romaine-life/buildinfo.version={{ .Env.VERSION }}{{ end }}
 ```
 
+**Rust** (`buildinfo`, by git tag): a Go module and a Rust crate (`rust/`), taken as
+[logline](https://forgejo.romaine.life/romaine-life/logline) is. The Go goes when its last Go
+user has converted ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52)).
+
+```toml
+buildinfo = { git = "https://forgejo.romaine.life/romaine-life/buildinfo", tag = "v0.1.2" }
+```
+
+```rust
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if buildinfo::answer_version(&args, &mut std::io::stdout()) {
+        return;
+    }
+}
+```
+
+| Go | Rust |
+| --- | --- |
+| `AnswerVersion(args, out) bool` | `answer_version(args, out) -> bool` |
+| `Version()`, `Tag()` | `version()`, `tag()` |
+| `Read(now) []Line` | `read(now: SystemTime) -> Vec<Line>` |
+| `PaletteRow`, `PaletteAction` | `PALETTE_ROW`, `PALETTE_ACTION` |
+| `Panel(lines, width, height)` | not yet: it comes with the shared uniseg crate, whose cell widths it needs |
+
+The crate reads the release's stamps when it compiles, from the environment the release
+suite builds in: `VERSION`, `GITHUB_REPOSITORY`, `GITHUB_SERVER_URL` and `BUILD_TIME`. Nothing
+needs stamping by hand. `BUILD_TIME` is read as Unix seconds (as the Rust release suite
+stamps it) or as RFC 3339, exactly as Go's `time.Parse` took it.
+
+Measured against the Go on 1,390 cases (build times, checkouts, odd stamps), the lines agree
+on all but two kinds of stamp no release writes: a build time in the last day of year 9999
+(past the Rust time library's range), and a time of digits alone, which Rust reads as Unix
+seconds.
+
 ## Testing
 
 `go test ./...`; the panel's Windows tests run on Windows.
