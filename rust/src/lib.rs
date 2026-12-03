@@ -17,7 +17,6 @@ use std::time::SystemTime;
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 
-mod gotime;
 #[cfg(test)]
 mod tests;
 
@@ -131,13 +130,16 @@ fn unreadable(err: &str) -> String {
 /// 3339, as the Go builds were stamped.
 fn parse_built(stamped: &str) -> Result<Timestamp, String> {
     if !stamped.is_empty() && stamped.bytes().all(|b| b.is_ascii_digit()) {
-        let seconds: i64 = stamped
-            .parse()
-            .map_err(|_| format!("{stamped:?} is not a time in Unix seconds"))?;
+        let seconds: i64 = stamped.parse().map_err(|_| {
+            format!(
+                "{} is not a time in Unix seconds",
+                gostrings::strconv::quote(stamped)
+            )
+        })?;
         return Timestamp::from_second(seconds).map_err(|e| e.to_string());
     }
-    let (seconds, nanos) = gotime::parse_rfc3339(stamped)?;
-    Timestamp::new(seconds, nanos).map_err(|e| e.to_string())
+    let at = gotime::parse(gotime::RFC3339, stamped).map_err(|e| e.to_string())?;
+    Timestamp::new(at.unix_secs(), at.nanosecond() as i32).map_err(|e| e.to_string())
 }
 
 fn built_at(stamped: &str, now: SystemTime) -> String {
@@ -209,157 +211,22 @@ fn checkout(repo: &str, repos: &Path) -> String {
     if repo.is_empty() {
         return "unknown: this build does not know its repo".to_string();
     }
-    let dir = join(&repos.display().to_string(), base(repo));
-    let git = join(&dir, ".git");
-    match stat(&git) {
-        Ok(()) => dir,
-        Err(err) if err.kind() == io::ErrorKind::NotFound => NO_CHECKOUT.to_string(),
-        Err(err) => unreadable(&format!("{STAT_OP} {git}: {}", reason(&err))),
+    let dir = gopath::join(&[&repos.display().to_string(), &gopath::unix::base(repo)]);
+    match goos::stat(&gopath::join(&[dir.as_str(), ".git"])) {
+        Ok(_) => dir,
+        Err(err) if is_not_exist(&err) => NO_CHECKOUT.to_string(),
+        Err(err) => unreadable(&goos::text(&err)),
     }
 }
 
-/// Go's `filepath.Join` of an absolute folder and one name: joined, then cleaned of `.`,
-/// `..` and doubled separators, as `filepath.Clean` does.
-fn join(dir: &str, name: &str) -> String {
-    let sep = std::path::MAIN_SEPARATOR;
-    let is_sep = |c: char| c == '/' || (cfg!(windows) && c == '\\');
-    let joined = format!("{dir}{sep}{name}");
-    // The volume (`D:` or a share) stays as it is; only the path after it is cleaned.
-    let volume_len = volume(&joined);
-    let (volume, path) = joined.split_at(volume_len);
-    let rooted = path.starts_with(is_sep);
-    let mut parts: Vec<&str> = Vec::new();
-    for part in path.split(is_sep) {
-        match part {
-            "" | "." => {}
-            ".." => match parts.last() {
-                Some(&last) if last != ".." => {
-                    parts.pop();
-                }
-                _ if rooted => {}
-                _ => parts.push(".."),
-            },
-            part => parts.push(part),
-        }
-    }
-    let body = parts.join(&sep.to_string());
-    let volume = volume.replace('/', &sep.to_string());
-    match (rooted, body.is_empty()) {
-        (true, _) => format!("{volume}{sep}{body}"),
-        (false, true) => format!("{volume}."),
-        (false, false) => format!("{volume}{body}"),
+/// Go's `errors.Is(err, fs.ErrNotExist)`: a missing file or folder, or on Windows a
+/// network path that isn't there.
+fn is_not_exist(err: &io::Error) -> bool {
+    match goos::errno(err) {
+        Some(code) => code == 2 || (cfg!(windows) && (code == 3 || code == 53)),
+        None => err.kind() == io::ErrorKind::NotFound,
     }
 }
-
-/// The length of a path's volume name: `D:` on Windows, or `\\server\share`; none on Unix.
-fn volume(path: &str) -> usize {
-    if !cfg!(windows) {
-        return 0;
-    }
-    let b = path.as_bytes();
-    if b.len() >= 2 && b[1] == b':' && b[0].is_ascii_alphabetic() {
-        return 2;
-    }
-    let is_sep = |c: u8| c == b'/' || c == b'\\';
-    if b.len() >= 2 && is_sep(b[0]) && is_sep(b[1]) {
-        // \\server\share: up to the separator after the share.
-        let mut seps = 0;
-        for (i, &c) in b.iter().enumerate().skip(2) {
-            if is_sep(c) {
-                seps += 1;
-                if seps == 2 {
-                    return i;
-                }
-            }
-        }
-        return b.len();
-    }
-    0
-}
-
-/// Whether `path` exists, asked as Go's `os.Stat` asks Windows: its attributes, then
-/// (for a file another process holds or a link) a handle to it. A short path is passed as
-/// it is, without the `\\?\` prefix Rust's own metadata call adds, so an invalid name
-/// fails as it does in Go rather than reading as missing.
-#[cfg(windows)]
-fn stat(path: &str) -> io::Result<()> {
-    use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::Foundation::{
-        CloseHandle, ERROR_SHARING_VIOLATION, INVALID_HANDLE_VALUE,
-    };
-    use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS,
-        GetFileAttributesExW, GetFileExInfoStandard, OPEN_EXISTING, WIN32_FILE_ATTRIBUTE_DATA,
-    };
-    // Go's fixLongPath leaves a path under 248 characters as it is.
-    if path.len() >= 248 {
-        return std::fs::metadata(path).map(|_| ());
-    }
-    let wide: Vec<u16> = std::ffi::OsStr::new(path)
-        .encode_wide()
-        .chain([0])
-        .collect();
-    let mut data: WIN32_FILE_ATTRIBUTE_DATA = unsafe { std::mem::zeroed() };
-    // SAFETY: wide is NUL-terminated and data is the struct GetFileExInfoStandard fills.
-    let ok = unsafe {
-        GetFileAttributesExW(wide.as_ptr(), GetFileExInfoStandard, (&raw mut data).cast())
-    };
-    if ok != 0 && data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT == 0 {
-        return Ok(());
-    }
-    if ok == 0 {
-        let err = io::Error::last_os_error();
-        if err.raw_os_error() == Some(ERROR_SHARING_VIOLATION as i32) {
-            return std::fs::metadata(path).map(|_| ());
-        }
-    }
-    // SAFETY: wide is NUL-terminated; the handle is closed below.
-    let handle = unsafe {
-        CreateFileW(
-            wide.as_ptr(),
-            0,
-            0,
-            std::ptr::null(),
-            OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS,
-            std::ptr::null_mut(),
-        )
-    };
-    if handle == INVALID_HANDLE_VALUE {
-        let err = io::Error::last_os_error();
-        // Go's IsNotExist: a missing file or folder, or a network path that isn't there.
-        return Err(match err.raw_os_error() {
-            Some(2 | 3 | 53) => io::Error::new(io::ErrorKind::NotFound, err),
-            _ => err,
-        });
-    }
-    // SAFETY: a handle CreateFileW opened.
-    unsafe { CloseHandle(handle) };
-    Ok(())
-}
-
-#[cfg(not(windows))]
-fn stat(path: &str) -> io::Result<()> {
-    std::fs::metadata(path).map(|_| ())
-}
-
-/// Go's `path.Base`: the last element of a slash-separated path, trailing slashes dropped.
-fn base(path: &str) -> &str {
-    let trimmed = path.trim_end_matches('/');
-    if trimmed.is_empty() {
-        return if path.is_empty() { "." } else { "/" };
-    }
-    match trimmed.rfind('/') {
-        Some(i) => &trimmed[i + 1..],
-        None => trimmed,
-    }
-}
-
-/// The operation Go's `os.Stat` names in its error.
-#[cfg(windows)]
-const STAT_OP: &str = "CreateFile";
-#[cfg(not(windows))]
-const STAT_OP: &str = "stat";
 
 /// The system's reason for an error as Go words it: the message without Rust's
 /// "(os error N)".

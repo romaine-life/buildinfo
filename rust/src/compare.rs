@@ -45,3 +45,56 @@ fn panel_as_go() {
     println!("panel: {} cases, {diffs} differences", cases.len());
     assert_eq!(diffs, 0);
 }
+
+/// The Built and Checkout lines against the Go's answers in `rust/compare/lines.jsonl`,
+/// which `rust/compare/record_lines_test.go` recorded from the Go package (it says how).
+/// Built is compared everywhere; Checkout on Windows, where the answers were recorded.
+#[test]
+fn lines_as_go() {
+    use std::time::{Duration, UNIX_EPOCH};
+
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/compare/lines.jsonl");
+    let text = std::fs::read_to_string(file).unwrap();
+    let repos = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(repos.path().join("at-home-tools").join(".git")).unwrap();
+    std::fs::create_dir_all(repos.path().join("filegit")).unwrap();
+    std::fs::write(
+        repos.path().join("filegit").join(".git"),
+        "gitdir: elsewhere",
+    )
+    .unwrap();
+    std::fs::create_dir_all(repos.path().join("nogit")).unwrap();
+    let root = repos.path().display().to_string();
+    let absent = repos.path().join("absent");
+
+    let (mut compared, mut diffs) = (0, 0);
+    for line in text.lines() {
+        let c: Value = serde_json::from_str(line).unwrap();
+        let field = |k: &str| c[k].as_str().unwrap_or("").to_string();
+        let want = field("want");
+        let got = match c["kind"].as_str().unwrap() {
+            "built" => {
+                let now = c["now"].as_i64().unwrap_or(0);
+                let now = if now >= 0 {
+                    UNIX_EPOCH + Duration::from_nanos(now as u64)
+                } else {
+                    UNIX_EPOCH - Duration::from_nanos(now.unsigned_abs())
+                };
+                crate::built_at(&field("stamped"), now)
+            }
+            _ if !cfg!(windows) => continue,
+            "checkout" => crate::checkout(&field("repo"), repos.path()).replace(&root, "{repos}"),
+            "checkout-absent" => crate::checkout(&field("repo"), &absent).replace(&root, "{repos}"),
+            kind => panic!("a case of kind {kind}"),
+        };
+        compared += 1;
+        if got != want {
+            diffs += 1;
+            if diffs <= 20 {
+                println!("{line}\n  rust: {got:?}");
+            }
+        }
+    }
+    println!("lines: {compared} cases, {diffs} differences");
+    assert_eq!(diffs, 0);
+}

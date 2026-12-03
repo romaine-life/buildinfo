@@ -286,19 +286,6 @@ fn answer_version_alone() {
     }
 }
 
-#[test]
-fn path_base_is_gos() {
-    for (path, want) in [
-        ("romaine-life/at-home-tools", "at-home-tools"),
-        ("at-home-tools", "at-home-tools"),
-        ("a/b/", "b"),
-        ("/", "/"),
-        ("", "."),
-    ] {
-        assert_eq!(base(path), want, "{path:?}");
-    }
-}
-
 // The Go test held the running image across a moved `current` junction: Installed names
 // the release that is running, not where the junction points now.
 #[cfg(windows)]

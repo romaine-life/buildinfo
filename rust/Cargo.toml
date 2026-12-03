@@ -14,10 +14,17 @@ jiff = { version = "0.2.38", default-features = false, features = ["std", "tzdb-
 # The panel's widths and line breaks, by grapheme cluster as the Go package's uniseg counts
 # them: the house's port of it.
 uniseg = { git = "https://forgejo.romaine.life/romaine-life/uniseg", tag = "v0.1.0" }
+# The house's ports of Go's standard library (ATT-52): filepath.Join and path.Base for the
+# checkout, os.Stat and its error text, time.Parse of an RFC 3339 stamp with its error text,
+# and %q.
+gopath = { git = "https://forgejo.romaine.life/romaine-life/gopath", tag = "v0.1.1" }
+goos = { git = "https://forgejo.romaine.life/romaine-life/goos", tag = "v0.1.1" }
+gotime = { git = "https://forgejo.romaine.life/romaine-life/gotime", tag = "v0.1.2" }
+gostrings = { git = "https://forgejo.romaine.life/romaine-life/gostrings", tag = "v0.1.2" }
 
 # The image this process mapped (QueryFullProcessImageNameW).
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Threading"] }
 
 [dev-dependencies]
 # The comparison with Go reads the cases the Go wrote (compare.rs).
