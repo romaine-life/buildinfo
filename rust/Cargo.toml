@@ -17,10 +17,10 @@ uniseg = { git = "https://forgejo.romaine.life/romaine-life/uniseg", tag = "v0.1
 # The house's ports of Go's standard library (ATT-52): filepath.Join and path.Base for the
 # checkout, os.Stat and its error text, time.Parse of an RFC 3339 stamp with its error text,
 # and %q.
-gopath = { git = "https://forgejo.romaine.life/romaine-life/gopath", tag = "v0.1.1" }
-goos = { git = "https://forgejo.romaine.life/romaine-life/goos", tag = "v0.1.1" }
-gotime = { git = "https://forgejo.romaine.life/romaine-life/gotime", tag = "v0.1.2" }
-gostrings = { git = "https://forgejo.romaine.life/romaine-life/gostrings", tag = "v0.1.2" }
+gopath = { git = "https://forgejo.romaine.life/romaine-life/gopath", tag = "v0.1.3" }
+goos = { git = "https://forgejo.romaine.life/romaine-life/goos", tag = "v0.1.6" }
+gotime = { git = "https://forgejo.romaine.life/romaine-life/gotime", tag = "v0.1.4" }
+gostrings = { git = "https://forgejo.romaine.life/romaine-life/gostrings", tag = "v0.1.4" }
 
 # The image this process mapped (QueryFullProcessImageNameW).
 [target.'cfg(windows)'.dependencies]
