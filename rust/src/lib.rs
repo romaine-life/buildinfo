@@ -45,13 +45,15 @@ const STAMP: Stamp<'static> = Stamp {
 };
 
 /// What a release says about itself, as ordos hands it to a role: its repo (owner/name),
-/// the server it was built from, its release tag, and when it was built (Unix seconds or
-/// RFC 3339). An empty field is a local build's. The Go package's `Stamp`.
+/// the server it was built from, its release tag, the commit the tag names, and when it
+/// was built (Unix seconds or RFC 3339). An empty field is a local build's. The Go
+/// package's `Stamp`, with the commit, which a Rust program compiled in as `SOURCE_SHA`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Given {
     pub repo: String,
     pub server: String,
     pub version: String,
+    pub commit: String,
     pub built: String,
 }
 
@@ -85,6 +87,15 @@ fn current() -> Stamp<'static> {
 /// build.
 pub fn built() -> &'static str {
     current().built
+}
+
+/// The commit this build is from: the one ordos gave its role, or `SOURCE_SHA` as
+/// compiled in; empty for a local build.
+pub fn commit() -> &'static str {
+    match GIVEN.get() {
+        Some(g) => &g.commit,
+        None => stamped(option_env!("SOURCE_SHA")),
+    }
 }
 
 /// The repository this build is from (owner/name); empty for a local build.
