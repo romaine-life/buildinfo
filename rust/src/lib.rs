@@ -98,6 +98,12 @@ pub fn commit() -> &'static str {
     }
 }
 
+/// The server this build's repository is on (`https://forgejo.romaine.life`); empty for a
+/// local build.
+pub fn server() -> &'static str {
+    current().server_url
+}
+
 /// The repository this build is from (owner/name); empty for a local build.
 pub fn repo() -> &'static str {
     current().repo
