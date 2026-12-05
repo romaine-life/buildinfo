@@ -48,11 +48,11 @@ ldflags: >-
 ```
 
 **Rust** (`buildinfo`, by git tag): a Go module and a Rust crate (`rust/`), taken as
-[logline](https://forgejo.romaine.life/romaine-life/logline) is. The Go goes when its last Go
+[logline](https://forgejo.romaine.life/ordos/logline) is. The Go goes when its last Go
 user has converted ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52)).
 
 ```toml
-buildinfo = { git = "https://forgejo.romaine.life/romaine-life/buildinfo", tag = "v0.1.2" }
+buildinfo = { git = "https://forgejo.romaine.life/ordos/buildinfo", tag = "v0.1.2" }
 ```
 
 ```rust

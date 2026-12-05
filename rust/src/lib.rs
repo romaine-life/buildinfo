@@ -1,5 +1,5 @@
 //! What a home program was built from, as the Go package
-//! `forgejo.romaine.life/romaine-life/buildinfo` gives it: the release CI stamped, the
+//! `forgejo.romaine.life/ordos/buildinfo` gives it: the release CI stamped, the
 //! answer to `--version` alone (PIPT-48), and the lines and layout of a terminal app's
 //! palette "info" panel: its repo and link, version, build time in Pacific time, where it
 //! runs from and its checkout under `D:\repos`.

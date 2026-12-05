@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "What a home program was built from: its --version answer and its palette's info panel, as the Go package gives them"
 license = "MIT"
-repository = "https://forgejo.romaine.life/romaine-life/buildinfo"
+repository = "https://forgejo.romaine.life/ordos/buildinfo"
 publish = false
 
 [dependencies]
@@ -13,14 +13,14 @@ publish = false
 jiff = { version = "0.2.38", default-features = false, features = ["std", "tzdb-bundle-always"] }
 # The panel's widths and line breaks, by grapheme cluster as the Go package's uniseg counts
 # them: the house's port of it.
-uniseg = { git = "https://forgejo.romaine.life/romaine-life/uniseg", tag = "v0.1.0" }
+uniseg = { git = "https://forgejo.romaine.life/ordos/uniseg", tag = "v0.1.0" }
 # The house's ports of Go's standard library (ATT-52): filepath.Join and path.Base for the
 # checkout, os.Stat and its error text, time.Parse of an RFC 3339 stamp with its error text,
 # and %q.
-gopath = { git = "https://forgejo.romaine.life/romaine-life/gopath", tag = "v0.1.3" }
-goos = { git = "https://forgejo.romaine.life/romaine-life/goos", tag = "v0.1.6" }
-gotime = { git = "https://forgejo.romaine.life/romaine-life/gotime", tag = "v0.1.4" }
-gostrings = { git = "https://forgejo.romaine.life/romaine-life/gostrings", tag = "v0.1.4" }
+gopath = { git = "https://forgejo.romaine.life/ordos/gopath", tag = "v0.1.4" }
+goos = { git = "https://forgejo.romaine.life/ordos/goos", tag = "v0.1.8" }
+gotime = { git = "https://forgejo.romaine.life/ordos/gotime", tag = "v0.1.5" }
+gostrings = { git = "https://forgejo.romaine.life/ordos/gostrings", tag = "v0.1.4" }
 
 # The image this process mapped (QueryFullProcessImageNameW).
 [target.'cfg(windows)'.dependencies]
