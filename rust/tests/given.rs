@@ -23,7 +23,14 @@ fn the_stamp_ordos_gives_is_the_one_every_reader_sees_and_the_first_one_stays() 
     assert!(buildinfo::answer_version(&["--version"], &mut out));
     assert_eq!(String::from_utf8(out).unwrap(), "v0.2.5.40\n");
     let lines = buildinfo::read(std::time::SystemTime::now());
-    let line = |label: &str| lines.iter().find(|l| l.label == label).unwrap().value.clone();
+    let line = |label: &str| {
+        lines
+            .iter()
+            .find(|l| l.label == label)
+            .unwrap()
+            .value
+            .clone()
+    };
     assert_eq!(line("Repo"), "ordos/tuimail");
     assert_eq!(line("Link"), "https://forgejo.romaine.life/ordos/tuimail");
     assert_eq!(line("Version"), "v0.2.5.40");
