@@ -1,5 +1,9 @@
 # buildinfo
 
+> A library of [ordos](https://forgejo.romaine.life/ordos/ordos): ordos is its first consumer,
+> and what ordos needs decides a change here. Repositories outside ordos use it too, from
+> `forgejo.romaine.life/ordos/buildinfo`; what they need comes second.
+
 What a home Go program was built from. The release suite stamps the release, its repository,
 the Forgejo server and the build time into this package with `-ldflags -X`, by the names it
 stamps every Go release with
@@ -21,11 +25,11 @@ until shared packages got repositories of their own
 ## Using it
 
 ```text
-require forgejo.romaine.life/romaine-life/buildinfo v0.1.1
+require forgejo.romaine.life/ordos/buildinfo v0.1.1
 ```
 
 ```go
-import "forgejo.romaine.life/romaine-life/buildinfo"
+import "forgejo.romaine.life/ordos/buildinfo"
 
 func main() {
     if buildinfo.AnswerVersion(os.Args[1:], os.Stdout) {
@@ -40,7 +44,7 @@ A program's `.goreleaser.yaml` stamps it:
 ```yaml
 ldflags: >-
   -s -w
-  {{ if isEnvSet "VERSION" }}-X forgejo.romaine.life/romaine-life/buildinfo.version={{ .Env.VERSION }}{{ end }}
+  {{ if isEnvSet "VERSION" }}-X forgejo.romaine.life/ordos/buildinfo.version={{ .Env.VERSION }}{{ end }}
 ```
 
 **Rust** (`buildinfo`, by git tag): a Go module and a Rust crate (`rust/`), taken as

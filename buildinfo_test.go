@@ -201,3 +201,28 @@ func TestAnswerVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestUseReplacesTheLinkersStampForEverythingThatReadsIt(t *testing.T) {
+	before := Current()
+	t.Cleanup(func() { Use(before) })
+
+	Use(Stamp{"ordos/kb", "https://forgejo.romaine.life", "v1.0.12", "2026-12-03T09:00:00Z"})
+	if got := Current(); got != (Stamp{"ordos/kb", "https://forgejo.romaine.life", "v1.0.12", "2026-12-03T09:00:00Z"}) {
+		t.Fatalf("Current after Use = %+v", got)
+	}
+	if Version() != "v1.0.12" || Tag() != "v1.0.12" {
+		t.Fatalf("Version %q, Tag %q after Use", Version(), Tag())
+	}
+	lines := Read(soon)
+	if got := value(t, lines, "Repo"); got != "ordos/kb" {
+		t.Fatalf("Repo line %q", got)
+	}
+	if got := value(t, lines, "Link"); got != "https://forgejo.romaine.life/ordos/kb" {
+		t.Fatalf("Link line %q", got)
+	}
+
+	Use(Stamp{})
+	if Version() != unstamped {
+		t.Fatalf("an empty stamp reads %q, not a local build", Version())
+	}
+}
