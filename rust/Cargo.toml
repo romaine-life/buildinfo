@@ -18,8 +18,8 @@ uniseg = { git = "https://forgejo.romaine.life/ordos/uniseg", tag = "v0.1.0" }
 # checkout, os.Stat and its error text, time.Parse of an RFC 3339 stamp with its error text,
 # and %q.
 gopath = { git = "https://forgejo.romaine.life/ordos/gopath", tag = "v0.1.5" }
-goos = { git = "https://forgejo.romaine.life/ordos/goos", tag = "v0.1.9" }
-gotime = { git = "https://forgejo.romaine.life/ordos/gotime", tag = "v0.1.6" }
+goos = { git = "https://forgejo.romaine.life/ordos/goos", tag = "v0.1.10" }
+gotime = { git = "https://forgejo.romaine.life/ordos/gotime", tag = "v0.1.7" }
 gostrings = { git = "https://forgejo.romaine.life/ordos/gostrings", tag = "v0.1.7" }
 
 # The image this process mapped (QueryFullProcessImageNameW).

@@ -88,7 +88,7 @@ dependencies = [
 [[package]]
 name = "goos"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ordos/goos?tag=v0.1.9#d836ce9f6f41253bcf91732f51038f3f8ea8fb9d"
+source = "git+https://forgejo.romaine.life/ordos/goos?tag=v0.1.10#bafe0fe14460459f18aa6a5d547cef179f55e1ef"
 dependencies = [
  "gopath",
  "libc",
@@ -112,7 +112,7 @@ source = "git+https://forgejo.romaine.life/ordos/gostrings?tag=v0.1.7#324b93a865
 [[package]]
 name = "gotime"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ordos/gotime?tag=v0.1.6#3d88b752675b3d1cfbf2028c2eac5352a36af949"
+source = "git+https://forgejo.romaine.life/ordos/gotime?tag=v0.1.7#9108ae20c81fba17e415eb1d65f55583df76f666"
 dependencies = [
  "gojson",
  "serde",
