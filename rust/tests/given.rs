@@ -19,6 +19,7 @@ fn the_stamp_ordos_gives_is_the_one_every_reader_sees_and_the_first_one_stays() 
     assert_eq!(buildinfo::version(), "v0.2.5.40");
     assert_eq!(buildinfo::tag(), "v0.2.5.40");
     assert_eq!(buildinfo::repo(), "ordos/tuimail");
+    assert_eq!(buildinfo::server(), "https://forgejo.romaine.life");
     assert_eq!(buildinfo::commit(), "79f2529");
     assert_eq!(buildinfo::built(), "2026-12-05T08:00:00Z");
     let mut out = Vec::new();
