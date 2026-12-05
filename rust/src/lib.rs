@@ -8,10 +8,13 @@
 //! crate reads at compile time: `VERSION` (the release, `v1.0.<n>`), `GITHUB_REPOSITORY`
 //! and `GITHUB_SERVER_URL` (the repository and its Forgejo server) and `BUILD_TIME` (Unix
 //! seconds, or an RFC 3339 time as the Go builds were stamped). A local build has none of
-//! them and says so.
+//! them and says so. Inside ordos, which builds every component into one program, ordos
+//! hands each role its own component's stamp when it starts ([`use_stamp`]), as it does
+//! for Go roles through the Go package's `Use`.
 
 use std::io::{self, Write};
 use std::path::Path;
+use std::sync::OnceLock;
 use std::time::SystemTime;
 
 use jiff::Timestamp;
@@ -40,6 +43,54 @@ const STAMP: Stamp<'static> = Stamp {
     version: stamped(option_env!("VERSION")),
     built: stamped(option_env!("BUILD_TIME")),
 };
+
+/// What a release says about itself, as ordos hands it to a role: its repo (owner/name),
+/// the server it was built from, its release tag, and when it was built (Unix seconds or
+/// RFC 3339). An empty field is a local build's. The Go package's `Stamp`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Given {
+    pub repo: String,
+    pub server: String,
+    pub version: String,
+    pub built: String,
+}
+
+/// The stamp ordos gave this process's role, if it gave one.
+static GIVEN: OnceLock<Given> = OnceLock::new();
+
+/// Makes `given` this process's stamp in place of the one compiled in, as the Go package's
+/// `Use` does. ordos calls it once, in a role's process, before the role runs: one ordos
+/// build holds every component, and each component's release is its own tag, which the
+/// compile-time stamp (one `VERSION` for the whole build) can't say; nor should the build
+/// pass one, since every crate reading it recompiles on every release (ORD-23). Nothing
+/// else calls it. A second call keeps the first stamp.
+pub fn use_stamp(given: Given) {
+    let _ = GIVEN.set(given);
+}
+
+/// This process's stamp: the one ordos gave its role, or the one compiled in.
+fn current() -> Stamp<'static> {
+    match GIVEN.get() {
+        Some(g) => Stamp {
+            repo: &g.repo,
+            server_url: &g.server,
+            version: &g.version,
+            built: &g.built,
+        },
+        None => STAMP,
+    }
+}
+
+/// When this build was made, as stamped (Unix seconds or RFC 3339); empty for a local
+/// build.
+pub fn built() -> &'static str {
+    current().built
+}
+
+/// The repository this build is from (owner/name); empty for a local build.
+pub fn repo() -> &'static str {
+    current().repo
+}
 
 const fn stamped(value: Option<&'static str>) -> &'static str {
     match value {
@@ -75,17 +126,17 @@ struct Stamp<'a> {
 /// The panel's lines as of `now`. A value that is missing or could not be read is stated
 /// in its line, so every line has text.
 pub fn read(now: SystemTime) -> Vec<Line> {
-    STAMP.lines(&executable(), Path::new(REPOS_ROOT), now)
+    current().lines(&executable(), Path::new(REPOS_ROOT), now)
 }
 
 /// The release CI stamped, or that this is a local build.
 pub fn version() -> &'static str {
-    or(STAMP.version)
+    or(current().version)
 }
 
 /// The release tag CI stamped (`v1.0.<n>`), empty for a local build.
 pub fn tag() -> &'static str {
-    STAMP.version
+    current().version
 }
 
 /// Answers a program run with `--version` alone: it writes the release CI stamped, or that
