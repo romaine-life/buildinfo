@@ -77,26 +77,11 @@ suite builds in: `VERSION`, `GITHUB_REPOSITORY`, `GITHUB_SERVER_URL` and `BUILD_
 needs stamping by hand. `BUILD_TIME` is read as Unix seconds (as the Rust release suite
 stamps it) or as RFC 3339, exactly as Go's `time.Parse` took it.
 
-The Built and Checkout lines are compared with the Go on every `cargo test`: 3,541 answers
-the Go package gave (`rust/compare/lines.jsonl`), each of 267 valid, broken and odd RFC 3339
-stamps at 13 moments, and 35 repo names checked against a folder of checkouts and a missing
-one: names Windows takes, refuses or reads as devices, all the same in Rust (Checkout on
-Windows, where they were recorded). `rust/compare/record_lines_test.go` records them again
-and says how. Left out: a stamp of digits alone, which Rust reads as Unix seconds, and a
-build time in the last day of year 9999 (past the Rust time library's range). Paths,
-`os.Stat` and its error, the stamp's parse and its error, and `%q` come from the house's
-shared ports of Go's standard library (gopath, goos, gotime, gostrings; ATT-52), not private
-copies.
-
-The panel's layout was compared on its own: 5,000 generated panels (labels and values of
-wide, ambiguous and zero-width characters, emoji sequences, flags, keycaps, combining marks
-and controls, at sizes from below 1 to 87 by 27), every row the same as Go's.
-`compare_test.go` and `rust/src/compare.rs` run it when `CMP_DIR` names an empty folder:
-
-```text
-CMP_DIR=<folder> go test -run TestComparePanel .
-CMP_DIR=<folder> cargo test panel_as_go -- --nocapture
-```
+Where the crate differs from the Go: a stamp of digits alone, which Rust reads as Unix
+seconds, and a build time in the last day of year 9999 (past the Rust time library's range).
+Paths, `os.Stat` and its error, the stamp's parse and its error, and `%q` come from the
+house's shared ports of Go's standard library (gopath, goos, gotime, gostrings; ATT-52), not
+private copies.
 
 ## Testing
 
