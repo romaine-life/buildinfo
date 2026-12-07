@@ -35,6 +35,6 @@ fn the_stamp_ordos_gives_is_the_one_every_reader_sees_and_the_first_one_stays() 
             .clone()
     };
     assert_eq!(line("Repo"), "ordos/tuimail");
-    assert_eq!(line("Link"), "https://forgejo.romaine.life/ordos/tuimail");
+    assert_eq!(line("Link"), "https://forgejo.romaine.life/ix/tuimail");
     assert_eq!(line("Version"), "v0.2.5.40");
 }

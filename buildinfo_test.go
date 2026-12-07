@@ -217,7 +217,7 @@ func TestUseReplacesTheLinkersStampForEverythingThatReadsIt(t *testing.T) {
 	if got := value(t, lines, "Repo"); got != "ordos/kb" {
 		t.Fatalf("Repo line %q", got)
 	}
-	if got := value(t, lines, "Link"); got != "https://forgejo.romaine.life/ordos/kb" {
+	if got := value(t, lines, "Link"); got != "https://forgejo.romaine.life/ix/kb" {
 		t.Fatalf("Link line %q", got)
 	}
 

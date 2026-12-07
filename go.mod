@@ -1,4 +1,4 @@
-module forgejo.romaine.life/ordos/buildinfo
+module forgejo.romaine.life/ix/buildinfo
 
 go 1.26.1
 

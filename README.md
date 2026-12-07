@@ -1,8 +1,8 @@
 # buildinfo
 
-> A library of [ordos](https://forgejo.romaine.life/ordos/ordos): ordos is its first consumer,
+> A library of [ordos](https://forgejo.romaine.life/ix/ix): ordos is its first consumer,
 > and what ordos needs decides a change here. Repositories outside ordos use it too, from
-> `forgejo.romaine.life/ordos/buildinfo`; what they need comes second.
+> `forgejo.romaine.life/ix/buildinfo`; what they need comes second.
 
 What a home Go program was built from. The release suite stamps the release, its repository,
 the Forgejo server and the build time into this package with `-ldflags -X`, by the names it
@@ -25,11 +25,11 @@ until shared packages got repositories of their own
 ## Using it
 
 ```text
-require forgejo.romaine.life/ordos/buildinfo v0.1.1
+require forgejo.romaine.life/ix/buildinfo v0.1.1
 ```
 
 ```go
-import "forgejo.romaine.life/ordos/buildinfo"
+import "forgejo.romaine.life/ix/buildinfo"
 
 func main() {
     if buildinfo.AnswerVersion(os.Args[1:], os.Stdout) {
@@ -44,15 +44,15 @@ A program's `.goreleaser.yaml` stamps it:
 ```yaml
 ldflags: >-
   -s -w
-  {{ if isEnvSet "VERSION" }}-X forgejo.romaine.life/ordos/buildinfo.version={{ .Env.VERSION }}{{ end }}
+  {{ if isEnvSet "VERSION" }}-X forgejo.romaine.life/ix/buildinfo.version={{ .Env.VERSION }}{{ end }}
 ```
 
 **Rust** (`buildinfo`, by git tag): a Go module and a Rust crate (`rust/`), taken as
-[logline](https://forgejo.romaine.life/ordos/logline) is. The Go goes when its last Go
+[logline](https://forgejo.romaine.life/ix/logline) is. The Go goes when its last Go
 user has converted ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52)).
 
 ```toml
-buildinfo = { git = "https://forgejo.romaine.life/ordos/buildinfo", tag = "v0.1.2" }
+buildinfo = { git = "https://forgejo.romaine.life/ix/buildinfo", tag = "v0.1.2" }
 ```
 
 ```rust
