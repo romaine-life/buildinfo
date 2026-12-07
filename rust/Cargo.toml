@@ -27,7 +27,6 @@ uniseg = { git = "https://forgejo.romaine.life/ix/uniseg" }
 gopath = { git = "https://forgejo.romaine.life/ix/gopath" }
 goos = { git = "https://forgejo.romaine.life/ix/goos" }
 gotime = { git = "https://forgejo.romaine.life/ix/gotime" }
-gostrings = { git = "https://forgejo.romaine.life/ix/gostrings" }
 
 # The image this process mapped (QueryFullProcessImageNameW).
 [target.'cfg(windows)'.dependencies]

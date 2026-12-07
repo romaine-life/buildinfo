@@ -85,9 +85,9 @@ release (ORD-71); now only the launcher does.
 
 Where the crate differs from the Go: a stamp of digits alone, which Rust reads as Unix
 seconds, and a build time in the last day of year 9999 (past the Rust time library's range).
-Paths, `os.Stat` and its error, the stamp's parse and its error, and `%q` come from the
-house's shared ports of Go's standard library (gopath, goos, gotime, gostrings; ATT-52), not
-private copies.
+Paths, `os.Stat` and its error, and the stamp's parse and its error come from the house's
+shared ports of Go's standard library (gopath, goos, gotime; ATT-52), not private copies; the
+stamp is quoted in its error as Rust's `{:?}` quotes it.
 
 ## Testing
 

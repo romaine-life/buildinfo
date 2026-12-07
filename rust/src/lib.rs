@@ -217,12 +217,9 @@ fn unreadable(err: &str) -> String {
 /// 3339, as the Go builds were stamped.
 fn parse_built(stamped: &str) -> Result<Timestamp, String> {
     if !stamped.is_empty() && stamped.bytes().all(|b| b.is_ascii_digit()) {
-        let seconds: i64 = stamped.parse().map_err(|_| {
-            format!(
-                "{} is not a time in Unix seconds",
-                gostrings::strconv::quote(stamped)
-            )
-        })?;
+        let seconds: i64 = stamped
+            .parse()
+            .map_err(|_| format!("{stamped:?} is not a time in Unix seconds",))?;
         return Timestamp::from_second(seconds).map_err(|e| e.to_string());
     }
     let at = gotime::parse(gotime::RFC3339, stamped).map_err(|e| e.to_string())?;
