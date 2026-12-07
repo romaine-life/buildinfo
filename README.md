@@ -77,6 +77,12 @@ suite builds in: `VERSION`, `GITHUB_REPOSITORY`, `GITHUB_SERVER_URL` and `BUILD_
 needs stamping by hand. `BUILD_TIME` is read as Unix seconds (as the Rust release suite
 stamps it) or as RFC 3339, exactly as Go's `time.Parse` took it.
 
+Inside ordos the `launcher-stamp` feature is on: the crate reads no stamp when it compiles,
+and ordos's launcher, the one crate nothing depends on, compiles them in and hands them to
+every role with `use_stamp` before it runs. The release suite sets `BUILD_TIME` afresh on
+every build, so a compile-time read here recompiled every app built on this crate with each
+release (ORD-71); now only the launcher does.
+
 The Built and Checkout lines are compared with the Go on every `cargo test`: 3,541 answers
 the Go package gave (`rust/compare/lines.jsonl`), each of 267 valid, broken and odd RFC 3339
 stamps at 13 moments, and 35 repo names checked against a folder of checkouts and a missing

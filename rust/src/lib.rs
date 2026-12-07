@@ -9,8 +9,11 @@
 //! and `GITHUB_SERVER_URL` (the repository and its Forgejo server) and `BUILD_TIME` (Unix
 //! seconds, or an RFC 3339 time as the Go builds were stamped). A local build has none of
 //! them and says so. Inside ordos, which builds every component into one program, ordos
-//! hands each role its own component's stamp when it starts ([`use_stamp`]), as it does
-//! for Go roles through the Go package's `Use`.
+//! hands each role its stamp when it starts ([`use_stamp`]), as it does for Go roles
+//! through the Go package's `Use`. ordos turns on the `launcher-stamp` feature, under which
+//! this crate reads no stamp when it compiles: only the launcher compiles them in, so a
+//! release's new stamps (`BUILD_TIME` changes every build) recompile the launcher alone,
+//! not every app built on this crate (ORD-71).
 
 use std::io::{self, Write};
 use std::path::Path;
@@ -37,12 +40,30 @@ const REPOS_ROOT: &str = r"D:\repos";
 
 /// The stamps, read when this crate compiles, so from the program's own build. An empty
 /// value is no stamp, as an empty `-X` was in Go.
+#[cfg(not(feature = "launcher-stamp"))]
 const STAMP: Stamp<'static> = Stamp {
     repo: stamped(option_env!("GITHUB_REPOSITORY")),
     server_url: stamped(option_env!("GITHUB_SERVER_URL")),
     version: stamped(option_env!("VERSION")),
     built: stamped(option_env!("BUILD_TIME")),
 };
+
+/// Under `launcher-stamp` this crate reads no stamp when it compiles: the program's launcher
+/// compiles them in and hands them over with [`use_stamp`], so a release's new stamps
+/// recompile the launcher alone, never this crate and every crate built on it (ORD-71).
+#[cfg(feature = "launcher-stamp")]
+const STAMP: Stamp<'static> = Stamp {
+    repo: "",
+    server_url: "",
+    version: "",
+    built: "",
+};
+
+/// The commit compiled in as `SOURCE_SHA`; none under `launcher-stamp`.
+#[cfg(not(feature = "launcher-stamp"))]
+const COMMIT: &str = stamped(option_env!("SOURCE_SHA"));
+#[cfg(feature = "launcher-stamp")]
+const COMMIT: &str = "";
 
 /// What a release says about itself, as ordos hands it to a role: its repo (owner/name),
 /// the server it was built from, its release tag, the commit the tag names, and when it
@@ -94,7 +115,7 @@ pub fn built() -> &'static str {
 pub fn commit() -> &'static str {
     match GIVEN.get() {
         Some(g) => &g.commit,
-        None => stamped(option_env!("SOURCE_SHA")),
+        None => COMMIT,
     }
 }
 
@@ -109,6 +130,7 @@ pub fn repo() -> &'static str {
     current().repo
 }
 
+#[cfg(not(feature = "launcher-stamp"))]
 const fn stamped(value: Option<&'static str>) -> &'static str {
     match value {
         Some(value) => value,
