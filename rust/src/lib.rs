@@ -8,9 +8,9 @@
 //! crate reads at compile time: `VERSION` (the release, `v1.0.<n>`), `GITHUB_REPOSITORY`
 //! and `GITHUB_SERVER_URL` (the repository and its Forgejo server) and `BUILD_TIME` (Unix
 //! seconds, or an RFC 3339 time as the Go builds were stamped). A local build has none of
-//! them and says so. Inside ordos, which builds every component into one program, ordos
+//! them and says so. Inside ix, which builds every component into one program, ix
 //! hands each role its stamp when it starts ([`use_stamp`]), as it does for Go roles
-//! through the Go package's `Use`. ordos turns on the `launcher-stamp` feature, under which
+//! through the Go package's `Use`. ix turns on the `launcher-stamp` feature, under which
 //! this crate reads no stamp when it compiles: only the launcher compiles them in, so a
 //! release's new stamps (`BUILD_TIME` changes every build) recompile the launcher alone,
 //! not every app built on this crate (ORD-71).
@@ -62,7 +62,7 @@ const COMMIT: &str = stamped(option_env!("SOURCE_SHA"));
 #[cfg(feature = "launcher-stamp")]
 const COMMIT: &str = "";
 
-/// What a release says about itself, as ordos hands it to a role: its repo (owner/name),
+/// What a release says about itself, as ix hands it to a role: its repo (owner/name),
 /// the server it was built from, its release tag, the commit the tag names, and when it
 /// was built (Unix seconds or RFC 3339). An empty field is a local build's. The Go
 /// package's `Stamp`, with the commit, which a Rust program compiled in as `SOURCE_SHA`.
@@ -75,11 +75,11 @@ pub struct Given {
     pub built: String,
 }
 
-/// The stamp ordos gave this process's role, if it gave one.
+/// The stamp ix gave this process's role, if it gave one.
 static GIVEN: OnceLock<Given> = OnceLock::new();
 
 /// Makes `given` this process's stamp in place of the one compiled in, as the Go package's
-/// `Use` does. ordos calls it once, in a role's process, before the role runs: one ordos
+/// `Use` does. ix calls it once, in a role's process, before the role runs: one ix
 /// build holds every component, and each component's release is its own tag, which the
 /// compile-time stamp (one `VERSION` for the whole build) can't say; nor should the build
 /// pass one, since every crate reading it recompiles on every release (ORD-23). Nothing
@@ -88,7 +88,7 @@ pub fn use_stamp(given: Given) {
     let _ = GIVEN.set(given);
 }
 
-/// This process's stamp: the one ordos gave its role, or the one compiled in.
+/// This process's stamp: the one ix gave its role, or the one compiled in.
 fn current() -> Stamp<'static> {
     match GIVEN.get() {
         Some(g) => Stamp {
@@ -107,7 +107,7 @@ pub fn built() -> &'static str {
     current().built
 }
 
-/// The commit this build is from: the one ordos gave its role, or `SOURCE_SHA` as
+/// The commit this build is from: the one ix gave its role, or `SOURCE_SHA` as
 /// compiled in; empty for a local build.
 pub fn commit() -> &'static str {
     match GIVEN.get() {

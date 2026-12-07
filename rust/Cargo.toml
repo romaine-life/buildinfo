@@ -9,9 +9,9 @@ publish = false
 
 [features]
 # The program's launcher compiles the stamps in and hands them to this crate with use_stamp,
-# so this crate reads none when it compiles (ORD-71). ordos turns it on: BUILD_TIME changes on
+# so this crate reads none when it compiles (ORD-71). ix turns it on: BUILD_TIME changes on
 # every release build, and a compile-time read made every app built on this crate recompile
-# with it. A program outside ordos leaves it off and keeps its compiled-in stamp.
+# with it. A program outside ix leaves it off and keeps its compiled-in stamp.
 launcher-stamp = []
 
 [dependencies]

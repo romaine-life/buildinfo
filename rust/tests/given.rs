@@ -1,10 +1,10 @@
-//! ordos hands a role its stamp before it runs (use_stamp), in place of the one compiled
+//! ix hands a role its stamp before it runs (use_stamp), in place of the one compiled
 //! in; a test of its own, since the stamp is the process's.
 
 use buildinfo::{Given, use_stamp};
 
 #[test]
-fn the_stamp_ordos_gives_is_the_one_every_reader_sees_and_the_first_one_stays() {
+fn the_stamp_ix_gives_is_the_one_every_reader_sees_and_the_first_one_stays() {
     use_stamp(Given {
         repo: "ix/tuimail".into(),
         server: "https://forgejo.romaine.life".into(),

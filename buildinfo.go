@@ -43,15 +43,15 @@ type stamp struct{ repo, serverURL, version, built string }
 // is a local build's.
 type Stamp struct{ Repo, Server, Version, Built string }
 
-// Use makes s this process's stamp in place of the one the linker set. ordos calls it
+// Use makes s this process's stamp in place of the one the linker set. ix calls it
 // once, in a role's process, before the role runs (ATT-55): the world's one Go archive
 // holds every Go role, so the linker's -X stamp could only be one value for all of
-// them, and each ordos process runs exactly one role. Nothing else calls it.
+// them, and each ix process runs exactly one role. Nothing else calls it.
 func Use(s Stamp) {
 	buildRepo, buildServer, version, buildTime = s.Repo, s.Server, s.Version, s.Built
 }
 
-// Current is this process's stamp: the linker's, or the one ordos gave its role.
+// Current is this process's stamp: the linker's, or the one ix gave its role.
 func Current() Stamp { return Stamp{buildRepo, buildServer, version, buildTime} }
 
 // Read returns the panel's lines as of now. A value that is missing or could
