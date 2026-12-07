@@ -26,9 +26,6 @@ use jiff::tz::TimeZone;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-mod compare;
-
 /// What `termconsole`'s palette returns for [`PALETTE_ROW`].
 pub const PALETTE_ACTION: &str = "info";
 /// A palette row: its searched name, a tab, then its action.

@@ -23,7 +23,6 @@ dependencies = [
  "gostrings 0.1.0 (git+https://forgejo.romaine.life/ordos/gostrings)",
  "gotime",
  "jiff",
- "serde_json",
  "tempfile",
  "uniseg",
  "windows-sys",
