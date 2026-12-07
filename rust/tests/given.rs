@@ -6,7 +6,7 @@ use buildinfo::{Given, use_stamp};
 #[test]
 fn the_stamp_ordos_gives_is_the_one_every_reader_sees_and_the_first_one_stays() {
     use_stamp(Given {
-        repo: "ordos/tuimail".into(),
+        repo: "ix/tuimail".into(),
         server: "https://forgejo.romaine.life".into(),
         version: "v0.2.5.40".into(),
         commit: "79f2529".into(),
@@ -18,7 +18,7 @@ fn the_stamp_ordos_gives_is_the_one_every_reader_sees_and_the_first_one_stays() 
     });
     assert_eq!(buildinfo::version(), "v0.2.5.40");
     assert_eq!(buildinfo::tag(), "v0.2.5.40");
-    assert_eq!(buildinfo::repo(), "ordos/tuimail");
+    assert_eq!(buildinfo::repo(), "ix/tuimail");
     assert_eq!(buildinfo::server(), "https://forgejo.romaine.life");
     assert_eq!(buildinfo::commit(), "79f2529");
     assert_eq!(buildinfo::built(), "2026-12-05T08:00:00Z");
@@ -34,7 +34,7 @@ fn the_stamp_ordos_gives_is_the_one_every_reader_sees_and_the_first_one_stays() 
             .value
             .clone()
     };
-    assert_eq!(line("Repo"), "ordos/tuimail");
+    assert_eq!(line("Repo"), "ix/tuimail");
     assert_eq!(line("Link"), "https://forgejo.romaine.life/ix/tuimail");
     assert_eq!(line("Version"), "v0.2.5.40");
 }
