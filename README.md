@@ -47,51 +47,57 @@ ldflags: >-
   {{ if isEnvSet "VERSION" }}-X forgejo.romaine.life/ix/buildinfo.version={{ .Env.VERSION }}{{ end }}
 ```
 
-**Rust** (`buildinfo`, by git tag): a Go module and a Rust crate (`rust/`), taken as
-[logline](https://forgejo.romaine.life/ix/logline) is. The Go goes when its last Go
-user has converted ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52)).
+**C** (`include/buildinfo.h`, a component of the ix world, ORD-129, ORD-151; it replaced the Rust
+crate, which is in this repository's history up to `f7f52f7`). A world component builds it in
+through Ammon (`--with ix/buildinfo=<checkout>`, beside ix/base and ix/uniseg):
 
-```toml
-buildinfo = { git = "https://forgejo.romaine.life/ix/buildinfo", tag = "v0.1.2" }
-```
+```c
+#include "buildinfo.h"
 
-```rust
-fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if buildinfo::answer_version(&args, &mut std::io::stdout()) {
-        return;
-    }
+// The world, before a role runs: its stamp, from the release's record.
+buildinfo_use_stamp((struct buildinfo_given){.repo = repo, .server = server, .version = tag,
+                                             .commit = commit, .built = built});
+
+// A role's main: --version alone answers and returns.
+struct buf out;
+buf_init(&out, alloc_heap());
+if (buildinfo_answer_version(args, count, &out)) {
+    // write out, then return 0
 }
 ```
 
-| Go | Rust |
+| Go | C |
 | --- | --- |
-| `AnswerVersion(args, out) bool` | `answer_version(args, out) -> bool` |
-| `Version()`, `Tag()` | `version()`, `tag()` |
-| `Read(now) []Line` | `read(now: SystemTime) -> Vec<Line>` |
-| `PaletteRow`, `PaletteAction` | `PALETTE_ROW`, `PALETTE_ACTION` |
-| `Panel(lines, width, height)` | `panel(lines, width, height) -> Vec<String>`, its widths and breaks from the uniseg crate |
+| `AnswerVersion(args, out) bool` | `buildinfo_answer_version(args, count, out)`, appending to a `struct buf` |
+| `Version()`, `Tag()` | `buildinfo_version()`, `buildinfo_tag()`, and `buildinfo_repo()`, `buildinfo_server()`, `buildinfo_commit()`, `buildinfo_built()` |
+| `Read(now) []Line` | `buildinfo_read(now, a, &lines)`, `now` a `struct timespec` from `timespec_get`; `buildinfo_lines_drop` |
+| `PaletteRow`, `PaletteAction` | `BUILDINFO_PALETTE_ROW`, `BUILDINFO_PALETTE_ACTION` |
+| `Panel(lines, width, height)` | `buildinfo_panel(lines, count, width, height, a, &rows)`, its widths and breaks from ix/uniseg; `buildinfo_rows_drop` |
 
-The crate reads the release's stamps when it compiles, from the environment the release
-suite builds in: `VERSION`, `GITHUB_REPOSITORY`, `GITHUB_SERVER_URL` and `BUILD_TIME`. Nothing
-needs stamping by hand. `BUILD_TIME` is read as Unix seconds (as the Rust release suite
-stamps it) or as RFC 3339, exactly as Go's `time.Parse` took it.
+What a later port relies on:
 
-Inside ordos the `launcher-stamp` feature is on: the crate reads no stamp when it compiles,
-and ordos's launcher, the one crate nothing depends on, compiles them in and hands them to
-every role with `use_stamp` before it runs. The release suite sets `BUILD_TIME` afresh on
-every build, so a compile-time read here recompiled every app built on this crate with each
-release (ORD-71); now only the launcher does.
-
-Where the crate differs from the Go: a stamp of digits alone, which Rust reads as Unix
-seconds, and a build time in the last day of year 9999 (past the Rust time library's range).
-Paths, `os.Stat` and its error, the stamp's parse and its error, and `%q` come from the
-house's shared ports of Go's standard library (gopath, goos, gotime, gostrings; ATT-52), not
-private copies.
+- **Its prefix is `buildinfo_`** (`BUILDINFO_` for macros and constants), in the `prefix` file.
+  Text is base's `str`; owned text is base's `struct buf`, from the allocator the caller passes.
+- **The world hands a role its stamp** with `buildinfo_use_stamp`, once, before the role runs (the
+  Rust's `use_stamp` under its `launcher-stamp` feature). buildinfo reads no stamp when it
+  compiles, so a release's new stamps recompile only what hands them over (ORD-71). The first call
+  wins and later ones are ignored; it is safe from any thread. Before it, every value is a local
+  build's.
+- **Pacific time is today's US rule, written in `src/pacific.c`** (at-claude, 2026-12-08): PST, and
+  PDT from 2 AM on the second Sunday of March to 2 AM on the first Sunday of November. The Rust
+  carried the whole IANA database (jiff's tzdb) to show one zone. A stamp from before 2007 shows by
+  today's rule; none is that old.
+- **`BUILD_TIME`** is read as Unix seconds or as RFC 3339 the way Go's `time.Parse` reads it, with
+  Go's error words.
+- **Its OS calls are in one file, `src/os.c`,** marked `// house: os` (Nelson, 2026-12-08: an
+  exception to kb c-world-platforms): the image this process mapped (QueryFullProcessImageNameW on
+  Windows; on Linux the file execve was given, resolved by realpath), whether a checkout's `.git`
+  is there, and folders and files for the tests. Paths are UTF-8, UTF-16 to Windows.
 
 ## Testing
 
-`go test ./...`; the panel's Windows tests run on Windows.
+`go test ./...` for the Go. The C's tests are `test/*.c`, on Ammon's harness; the C suite
+(pipeline-templates `suites/c`) builds them and runs them under the sanitizers on Windows and Linux.
 
 ## Shipping
 
