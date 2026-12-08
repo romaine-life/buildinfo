@@ -1,0 +1,4 @@
+# What buildinfo's C uses (pipeline-templates suites/c/uses.mjs): world components as <owner/repo>.
+# ix/uniseg lays the panel out by grapheme cluster and width. No versions.
+ix/base
+ix/uniseg
