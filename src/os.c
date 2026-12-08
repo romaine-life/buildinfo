@@ -203,6 +203,7 @@ static void os_reason(int code, struct buf *out) {
 bool buildinfo_os_executable(struct buf *out) {
     // The file the kernel was asked to run (execve's path), resolved through every link to the file
     // itself, as the Rust's canonicalize(current_exe()) named it.
+    // NOLINTNEXTLINE(performance-no-int-to-ptr): getauxval hands every entry back as a number
     const char *ran = (const char *)getauxval(AT_EXECFN);
     if (ran == nullptr) {
         buf_put(out, STR("the kernel gave no executable name"));
