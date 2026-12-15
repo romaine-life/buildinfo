@@ -2,7 +2,7 @@
 // since the stamp is the process's (the Rust's tests/given.rs).
 #include "buildinfo.h"
 
-#include <ammon_test.h>
+#include <test_harness.h>
 
 TEST(the_stamp_the_world_gives_is_the_one_every_reader_sees_and_the_first_one_stays) {
     EXPECT_STR_EQ(buildinfo_version(), STR("development build, not from CI"));

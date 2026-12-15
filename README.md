@@ -49,7 +49,7 @@ ldflags: >-
 
 **C** (`include/buildinfo.h`, a component of the ix world, ORD-129, ORD-151; it replaced the Rust
 crate, which is in this repository's history up to `f7f52f7`). A world component builds it in
-through Ammon (`--with ix/buildinfo=<checkout>`, beside ix/base and ix/uniseg):
+through anvil/builder, beside ix/base and ix/uniseg:
 
 ```c
 #include "buildinfo.h"
@@ -96,7 +96,7 @@ What a later port relies on:
 
 ## Testing
 
-`go test ./...` for the Go. The C's tests are `test/*.c`, on Ammon's harness; the C suite
+`go test ./...` for the Go. The C's tests are `test/*.c`, on the builder's harness; the C suite
 (pipeline-templates `suites/c`) builds them and runs them under the sanitizers on Windows and Linux.
 
 ## Shipping

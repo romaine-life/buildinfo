@@ -2,7 +2,7 @@
 // two time formats.
 #include "../src/buildinfo_internal.h"
 
-#include <ammon_test.h>
+#include <test_harness.h>
 
 #include "uniseg.h"
 
