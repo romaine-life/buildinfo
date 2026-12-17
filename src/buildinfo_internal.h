@@ -15,12 +15,13 @@ extern const str buildinfo_repos_root;
 
 // ---- stamp.c
 
-// The stamp's four fields the panel shows, borrowed.
+// The stamp's fields that Info shows, borrowed.
 struct buildinfo_stamp {
     str repo;
     str server;
     str version;
     str built;
+    str record;
 };
 
 // This process's stamp: the one the world gave its role, or a local build's (all empty).
@@ -34,9 +35,9 @@ struct buildinfo_exe {
     str text;
 };
 
-// The panel's lines for a stamp, the running file exe, the checkouts' folder repos and now.
-void buildinfo_stamp_lines(struct buildinfo_stamp stamp, struct buildinfo_exe exe, str repos, struct timespec now,
-                           struct allocator *a, struct buildinfo_lines *out);
+// The lines on the app of repo for a stamp, the running file exe, the checkouts' folder repos and now.
+void buildinfo_stamp_lines(struct buildinfo_stamp stamp, str repo, struct buildinfo_exe exe, str repos,
+                           struct timespec now, struct allocator *a, struct buildinfo_lines *out);
 // The Built line's value: when, in Pacific time, and how long ago, in plain words.
 void buildinfo_built_at(str stamped, struct timespec now, struct buf *out);
 // The Checkout line's value: repos joined with the repo's name when it holds .git.

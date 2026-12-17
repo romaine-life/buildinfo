@@ -31,6 +31,7 @@ struct buildinfo_given {
     str version;
     str commit;
     str built;
+    str record; // what it is made of, with each app's number (buildinfo_record.h)
 };
 
 // Makes given this process's stamp. The world calls it once, in a role's process, before the role
@@ -40,6 +41,8 @@ void buildinfo_use_stamp(struct buildinfo_given given);
 
 // The release CI stamped, or "development build, not from CI".
 str buildinfo_version(void);
+// The version of the app of repo (owner/name): its own number; ix's release when it has none, or empty for a local build.
+str buildinfo_version_of(str repo);
 // The release tag CI stamped (v1.0.<n>); empty for a local build.
 str buildinfo_tag(void);
 // The repository this build is from (owner/name); empty for a local build.
@@ -50,6 +53,8 @@ str buildinfo_server(void);
 str buildinfo_commit(void);
 // When this build was made, as stamped (Unix seconds or RFC 3339); empty for a local build.
 str buildinfo_built(void);
+// Its record; empty for a local build.
+str buildinfo_record(void);
 
 // Answers a program run with `--version` alone: when args is exactly that one word, appends the
 // release and a newline to out and returns true, for the program to write out and return.
@@ -62,17 +67,22 @@ struct buildinfo_line {
     str value;
 };
 
-// The panel's lines: Repo, Link, Version, Built, Installed and Checkout. Each value's text is
-// held in values, which buildinfo_lines_drop gives back.
-enum : size_t { BUILDINFO_LINES = 6 };
+// What an app's Info says (ix.md 6), each line its label and its value. A value that goes on over several lines has
+// them under it, with no label.
 struct buildinfo_lines {
-    struct buildinfo_line line[BUILDINFO_LINES];
-    struct buf values[BUILDINFO_LINES];
+    struct allocator *a;
+    struct buildinfo_line *line;
+    struct buf *values; // the lines' texts
+    size_t len;
+    size_t cap;
 };
 
-// The panel's lines as of now (timespec_get's TIME_UTC), from a. A value that is missing or could
-// not be read is stated in its line, so every line has text.
-void buildinfo_read(struct timespec now, struct allocator *a, struct buildinfo_lines *out);
+// The lines on the app of repo (owner/name) as of now (timespec_get's TIME_UTC), from a: its version and in which ix,
+// when that was built, what changed with it and where that came from, what it is made of and needs, its repository,
+// where it runs from and its checkout. A value that is missing or could not be read is said in its line, so every line
+// has text.
+void buildinfo_read(str repo, struct timespec now, struct allocator *a, struct buildinfo_lines *out);
+// Leaves it empty; one that is all zeros has nothing to drop.
 void buildinfo_lines_drop(struct buildinfo_lines *lines);
 
 // A panel's rows, each its own text.

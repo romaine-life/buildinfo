@@ -1,15 +1,11 @@
-// The info panel's lines: the repo and its link, the version, when it was built, where it runs from
-// and its checkout.
+// What an app's Info says (buildinfo.h): read from the stamp and the release's record.
 #include "buildinfo_internal.h"
+#include "buildinfo_record.h"
 
 #include <stdckdint.h>
 
 const str buildinfo_no_checkout = STR("no checkout on this PC");
 const str buildinfo_repos_root = STR("D:\\repos");
-
-static str lines_or(str value) {
-    return value.len == 0 ? buildinfo_unstamped : value;
-}
 
 static void lines_unreadable(str why, struct buf *out) {
     buf_put(out, STR("could not be read: "));
@@ -123,50 +119,197 @@ void buildinfo_checkout(str repo, str repos, struct buf *out) {
     buf_drop(&dir);
 }
 
-void buildinfo_stamp_lines(struct buildinfo_stamp stamp, struct buildinfo_exe exe, str repos, struct timespec now,
-                           struct allocator *a, struct buildinfo_lines *out) {
-    static const str labels[BUILDINFO_LINES] = {STR("Repo"),  STR("Link"),      STR("Version"),
-                                                STR("Built"), STR("Installed"), STR("Checkout")};
-    for (size_t i = 0; i < BUILDINFO_LINES; i++) {
-        buf_init(&out->values[i], a);
+// A line with this label, whose value is the buf it gives, good until the next one.
+static struct buf *lines_add(struct buildinfo_lines *out, str label) {
+    if (out->len == out->cap) {
+        size_t cap = out->cap == 0 ? 16 : out->cap * 2;
+        out->line = out->cap == 0 ? ALLOC(out->a, struct buildinfo_line, cap) : ALLOC_RESIZE(out->a, out->line, out->cap, cap);
+        out->values = out->cap == 0 ? ALLOC(out->a, struct buf, cap) : ALLOC_RESIZE(out->a, out->values, out->cap, cap);
+        out->cap = cap;
     }
-    buf_put(&out->values[0], lines_or(stamp.repo));
-    if (stamp.server.len > 0 && stamp.repo.len > 0) {
+    out->line[out->len] = (struct buildinfo_line){.label = label};
+    buf_init(&out->values[out->len], out->a);
+    return &out->values[out->len++];
+}
+
+static str lines_word(str *text, str end) {
+    str word = str_slice(*text, 0, str_find(*text, end));
+    *text = str_slice(*text, word.len < text->len ? word.len + 1 : word.len, text->len);
+    return word;
+}
+
+// A repository by its own name, as people say it.
+static str lines_short(str repo) {
+    size_t slash = str_find(repo, STR("/"));
+    return slash < repo.len ? str_slice(repo, slash + 1, repo.len) : repo;
+}
+
+// What came with this number, a line each: what was said of it, and whose change it was.
+static void lines_changed(const struct buildinfo_number *n, struct buildinfo_lines *out) {
+    struct buf *first = lines_add(out, STR("Changed"));
+    if (str_eq(n->before, STR("-"))) {
+        buf_put(first, STR("nothing: this is its first version"));
+        return;
+    }
+    buf_format(first, "since %.*s:", (int)n->before.len, n->before.ptr);
+    size_t said = 0;
+    for (str rest = n->lines; rest.len > 0;) {
+        str line = lines_word(&rest, STR("\n")), word = lines_word(&line, STR(" "));
+        if (str_eq(word, STR("change"))) {
+            str whose = lines_short(lines_word(&line, STR(" ")));
+            (void)lines_word(&line, STR(" "));
+            buf_format(lines_add(out, STR("")), "  %.*s (%.*s)", (int)line.len, line.ptr, (int)whose.len, whose.ptr);
+            said++;
+        } else if (str_eq(word, STR("quiet"))) {
+            str count = lines_word(&line, STR(" "));
+            struct buf *b = lines_add(out, STR(""));
+            buf_format(b, "  %.*s%s with nothing you'd notice (", (int)count.len, count.ptr, said > 0 ? " more" : "");
+            for (const char *between = ""; line.len > 0; between = ", ") {
+                str whose = lines_short(lines_word(&line, STR(" ")));
+                buf_format(b, "%s%.*s", between, (int)whose.len, whose.ptr);
+            }
+            buf_put_byte(b, ')');
+            said++;
+        } else if (str_eq(word, STR("more"))) {
+            buf_format(lines_add(out, STR("")), "  and %.*s more", (int)line.len, line.ptr);
+            said++;
+        }
+    }
+    if (said == 0) {
+        // The compiler, a library from outside, or a release made by hand, which doesn't read what was committed.
+        buf_put(lines_add(out, STR("")), STR("  nothing was said of it"));
+    }
+}
+
+static uint64_t lines_number(str digits) {
+    uint64_t n = 0;
+    for (size_t i = 0; i < digits.len && digits.ptr[i] >= '0' && digits.ptr[i] <= '9' && n < UINT64_MAX / 100; i++) {
+        n = n * 10 + (uint64_t)(digits.ptr[i] - '0');
+    }
+    return n;
+}
+
+static uint64_t lines_kb(uint64_t bytes) {
+    return (bytes + 512) / 1024;
+}
+
+// Its size: its own code, the two largest of the parts it shares, and the rest together.
+static void lines_made_of(const struct buildinfo_number *n, struct buildinfo_lines *out) {
+    enum : size_t { named = 3 };
+    str names[named] = {};
+    uint64_t bytes[named] = {}, all = 0;
+    for (str rest = n->lines; rest.len > 0;) {
+        str line = lines_word(&rest, STR("\n"));
+        if (!str_eq(lines_word(&line, STR(" ")), STR("part"))) {
+            continue;
+        }
+        str name = lines_word(&line, STR(" "));
+        uint64_t size = lines_number(lines_word(&line, STR(" ")));
+        all += size;
+        size_t at = str_eq(name, n->repo) ? 0 : size > bytes[1] ? 1 : size > bytes[2] ? 2 : named;
+        if (at == 1) {
+            names[2] = names[1];
+            bytes[2] = bytes[1];
+        }
+        if (at < named) {
+            names[at] = name;
+            bytes[at] = size;
+        }
+    }
+    if (all == 0) {
+        return;
+    }
+    struct buf *b = lines_add(out, STR("Made of"));
+    buf_format(b, "%llu KB:", (unsigned long long)lines_kb(all));
+    uint64_t left = all;
+    for (size_t i = 0; i < named; i++) {
+        if (names[i].len > 0) {
+            str name = lines_short(names[i]);
+            buf_format(b, "%s %.*s %llu", i > 0 ? "," : "", (int)name.len, name.ptr, (unsigned long long)lines_kb(bytes[i]));
+            left -= bytes[i];
+        }
+    }
+    if (left > 0) {
+        buf_format(b, ", other shared code %llu", (unsigned long long)lines_kb(left));
+    }
+}
+
+static void lines_needs(const struct buildinfo_number *n, struct buildinfo_lines *out) {
+    struct buf *b = lines_add(out, STR("Needs"));
+    for (str rest = n->lines; rest.len > 0;) {
+        str line = lines_word(&rest, STR("\n"));
+        if (str_eq(lines_word(&line, STR(" ")), STR("needs"))) {
+            buf_put(b, b->len > 0 ? STR(", ") : STR(""));
+            buf_put(b, line);
+        }
+    }
+    if (b->len == 0) {
+        buf_put(b, STR("nothing outside ix"));
+    }
+}
+
+void buildinfo_stamp_lines(struct buildinfo_stamp stamp, str repo, struct buildinfo_exe exe, str repos,
+                           struct timespec now, struct allocator *a, struct buildinfo_lines *out) {
+    *out = (struct buildinfo_lines){.a = a};
+    struct buildinfo_number n = {};
+    bool counted = buildinfo_record_find(stamp.record, repo, &n);
+    struct buf *b = lines_add(out, STR("Version"));
+    if (counted) {
+        buf_format(b, "%.*s, in ix %.*s", (int)n.version.len, n.version.ptr, (int)stamp.version.len, stamp.version.ptr);
+        if (!str_eq(n.ix, stamp.version) && !str_eq(n.ix, STR("-"))) {
+            buf_format(b, " since %.*s", (int)n.ix.len, n.ix.ptr);
+        }
+    } else if (stamp.version.len > 0) {
+        buf_format(b, "no number of its own, in ix %.*s", (int)stamp.version.len, stamp.version.ptr);
+    } else {
+        buf_put(b, buildinfo_unstamped);
+    }
+    bool came = counted && !str_eq(n.ix, STR("-")); // with a release that counted it
+    buildinfo_built_at(came ? n.built : stamp.built, now, lines_add(out, STR("Built")));
+    if (came) {
+        lines_changed(&n, out);
+        lines_made_of(&n, out);
+        lines_needs(&n, out);
+    }
+    buf_put(lines_add(out, STR("Repo")), repo);
+    b = lines_add(out, STR("Link"));
+    if (stamp.server.len > 0) {
         str server = stamp.server;
         while (server.len > 0 && server.ptr[server.len - 1] == '/') {
             server.len--;
         }
-        buf_put(&out->values[1], server);
-        buf_put_byte(&out->values[1], '/');
-        buf_put(&out->values[1], stamp.repo);
+        buf_format(b, "%.*s/%.*s", (int)server.len, server.ptr, (int)repo.len, repo.ptr);
     } else {
-        buf_put(&out->values[1], buildinfo_unstamped);
+        buf_put(b, buildinfo_unstamped);
     }
-    buf_put(&out->values[2], lines_or(stamp.version));
-    buildinfo_built_at(stamp.built, now, &out->values[3]);
+    b = lines_add(out, STR("Installed"));
     if (exe.ok) {
-        buf_put(&out->values[4], exe.text);
+        buf_put(b, exe.text);
     } else {
-        lines_unreadable(exe.text, &out->values[4]);
+        lines_unreadable(exe.text, b);
     }
-    buildinfo_checkout(stamp.repo, repos, &out->values[5]);
-    for (size_t i = 0; i < BUILDINFO_LINES; i++) {
-        out->line[i] = (struct buildinfo_line){.label = labels[i], .value = buf_str(&out->values[i])};
+    buildinfo_checkout(repo, repos, lines_add(out, STR("Checkout")));
+    for (size_t i = 0; i < out->len; i++) {
+        out->line[i].value = buf_str(&out->values[i]);
     }
 }
 
-void buildinfo_read(struct timespec now, struct allocator *a, struct buildinfo_lines *out) {
+void buildinfo_read(str repo, struct timespec now, struct allocator *a, struct buildinfo_lines *out) {
     struct buf exe;
     buf_init(&exe, alloc_heap());
     bool ok = buildinfo_os_executable(&exe);
-    buildinfo_stamp_lines(buildinfo_current(), (struct buildinfo_exe){.ok = ok, .text = buf_str(&exe)},
+    buildinfo_stamp_lines(buildinfo_current(), repo, (struct buildinfo_exe){.ok = ok, .text = buf_str(&exe)},
                           buildinfo_repos_root, now, a, out);
     buf_drop(&exe);
 }
 
 void buildinfo_lines_drop(struct buildinfo_lines *lines) {
-    for (size_t i = 0; i < BUILDINFO_LINES; i++) {
+    for (size_t i = 0; i < lines->len; i++) {
         buf_drop(&lines->values[i]);
-        lines->line[i] = (struct buildinfo_line){};
     }
+    if (lines->cap > 0) {
+        ALLOC_DROP(lines->a, lines->line, lines->cap);
+        ALLOC_DROP(lines->a, lines->values, lines->cap);
+    }
+    *lines = (struct buildinfo_lines){};
 }

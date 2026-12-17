@@ -94,8 +94,10 @@ void buildinfo_panel(const struct buildinfo_line *lines, size_t count, size_t wi
         panel_clean(lines[i].value, &value);
         if (width < column + 16) {
             buf_clear(&text);
-            buf_put(&text, lines[i].label);
-            buf_put(&text, STR(": "));
+            if (lines[i].label.len > 0) { // none: it goes on from the one above
+                buf_put(&text, lines[i].label);
+                buf_put(&text, STR(": "));
+            }
             buf_put(&text, buf_str(&value));
             panel_split(buf_str(&text), width, out);
             continue;
