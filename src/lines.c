@@ -176,7 +176,7 @@ static void lines_changed(const struct buildinfo_number *n, struct buildinfo_lin
         }
     }
     if (said == 0) {
-        // The compiler, a library from outside, or a release made by hand, which doesn't read what was committed.
+        // The compiler or a library from outside, or the history couldn't be read.
         buf_put(lines_add(out, STR("")), STR("  nothing was said of it"));
     }
 }
