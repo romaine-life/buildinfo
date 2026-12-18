@@ -248,6 +248,26 @@ static void lines_needs(const struct buildinfo_number *n, struct buildinfo_lines
     }
 }
 
+// Its doors, from the stamp's (ix/decl's decl_doors_write): each of the part's a line, its way, name and where, and
+// what proves who calls or is called.
+static void lines_doors(str doors, str repo, struct buildinfo_lines *out) {
+    size_t first = out->len;
+    for (str rest = doors; rest.len > 0;) {
+        str line = lines_word(&rest, STR("\n"));
+        if (line.len == 0 || line.ptr[0] == ' ') {
+            continue;
+        }
+        str way = lines_word(&line, STR(" "));
+        if (str_eq(lines_word(&line, STR(" ")), repo)) {
+            buf_format(lines_add(out, out->len == first ? STR("Doors") : STR("")), "%.*s %.*s", (int)way.len, way.ptr,
+                       (int)line.len, line.ptr);
+        }
+    }
+    if (out->len == first) {
+        buf_put(lines_add(out, STR("Doors")), doors.len > 0 ? STR("none declared") : STR("none declared by any part"));
+    }
+}
+
 void buildinfo_stamp_lines(struct buildinfo_stamp stamp, str repo, struct buildinfo_exe exe, str repos,
                            struct timespec now, struct allocator *a, struct buildinfo_lines *out) {
     *out = (struct buildinfo_lines){.a = a};
@@ -271,6 +291,7 @@ void buildinfo_stamp_lines(struct buildinfo_stamp stamp, str repo, struct buildi
         lines_made_of(&n, out);
         lines_needs(&n, out);
     }
+    lines_doors(stamp.doors, repo, out);
     buf_put(lines_add(out, STR("Repo")), repo);
     b = lines_add(out, STR("Link"));
     if (stamp.server.len > 0) {

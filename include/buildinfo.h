@@ -32,6 +32,9 @@ struct buildinfo_given {
     str commit;
     str built;
     str record; // what it is made of, with each app's number (buildinfo_record.h)
+    // Its doors, every part's, as ix/decl's decl_doors_write says them: what reaches it from outside ix, what it
+    // reaches, and what it keeps (kb ix-doors-declared-in-c-generated-at-build).
+    str doors;
 };
 
 // Makes given this process's stamp. The world calls it once, in a role's process, before the role
@@ -55,6 +58,8 @@ str buildinfo_commit(void);
 str buildinfo_built(void);
 // Its record; empty for a local build.
 str buildinfo_record(void);
+// Its doors, as given; empty when none of its parts declares any.
+str buildinfo_doors(void);
 
 // Answers a program run with `--version` alone: when args is exactly that one word, appends the
 // release and a newline to out and returns true, for the program to write out and return.

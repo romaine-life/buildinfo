@@ -22,6 +22,7 @@ struct buildinfo_stamp {
     str version;
     str built;
     str record;
+    str doors;
 };
 
 // This process's stamp: the one the world gave its role, or a local build's (all empty).

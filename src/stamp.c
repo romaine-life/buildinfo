@@ -9,7 +9,7 @@ const str buildinfo_unstamped = STR("development build, not from CI");
 // The given stamp, copied for the process's life. stamp_state is 0 until a stamp is given, 1
 // while the first buildinfo_use_stamp copies it, and 2 once it is there to read.
 static atomic_int stamp_state;
-static struct buf stamp_repo, stamp_server, stamp_version, stamp_commit, stamp_built, stamp_record;
+static struct buf stamp_repo, stamp_server, stamp_version, stamp_commit, stamp_built, stamp_record, stamp_doors;
 
 static void stamp_keep(struct buf *b, str s) {
     buf_init(b, alloc_process());
@@ -27,6 +27,7 @@ void buildinfo_use_stamp(struct buildinfo_given given) {
     stamp_keep(&stamp_commit, given.commit);
     stamp_keep(&stamp_built, given.built);
     stamp_keep(&stamp_record, given.record);
+    stamp_keep(&stamp_doors, given.doors);
     atomic_store_explicit(&stamp_state, 2, memory_order_release);
 }
 
@@ -46,6 +47,7 @@ struct buildinfo_stamp buildinfo_current(void) {
         .version = stamp_field(&stamp_version),
         .built = stamp_field(&stamp_built),
         .record = stamp_field(&stamp_record),
+        .doors = stamp_field(&stamp_doors),
     };
 }
 
@@ -81,6 +83,10 @@ str buildinfo_built(void) {
 
 str buildinfo_record(void) {
     return stamp_field(&stamp_record);
+}
+
+str buildinfo_doors(void) {
+    return stamp_field(&stamp_doors);
 }
 
 bool buildinfo_answer_version(const str *args, size_t count, struct buf *out) {
