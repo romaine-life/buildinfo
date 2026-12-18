@@ -40,10 +40,23 @@ bool buildinfo_record_take(str *rest, struct buildinfo_number *out) {
     return false;
 }
 
+// A repo's own name, after its owner's: empty for a name with no owner.
+static str record_own_name(str repo) {
+    size_t slash = str_find(repo, STR("/"));
+    return slash < repo.len ? str_slice(repo, slash + 1, repo.len) : STR("");
+}
+
+bool buildinfo_record_same(str a, str b) {
+    str own = record_own_name(a);
+    return str_eq(a, b) || (own.len > 0 && str_eq(own, record_own_name(b)));
+}
+
 bool buildinfo_record_find(str record, str repo, struct buildinfo_number *out) {
-    while (buildinfo_record_take(&record, out)) {
-        if (str_eq(out->repo, repo)) {
-            return true;
+    for (int whole = 1; whole >= 0; whole--) {
+        for (str rest = record; buildinfo_record_take(&rest, out);) {
+            if (whole ? str_eq(out->repo, repo) : buildinfo_record_same(out->repo, repo)) {
+                return true;
+            }
         }
     }
     return false;
@@ -78,6 +91,21 @@ static bool record_up(str version, struct buf *out) {
     return true;
 }
 
+// The part line of lines for name, or for the same part under the owner it had (buildinfo_record_same): what follows.
+static bool record_has_part(str lines, str name, str *after) {
+    if (record_has(lines, STR("part"), name, after)) {
+        return true;
+    }
+    while (lines.len > 0) {
+        str line = record_line(&lines);
+        if (str_eq(record_word(&line), STR("part")) && buildinfo_record_same(record_word(&line), name)) {
+            *after = line;
+            return true;
+        }
+    }
+    return false;
+}
+
 // Which parts aren't what they were, into parts: their names, those that came and went with them. lines are this
 // build's of one app or part, was the last's.
 static void record_compare(str lines, str was, struct strs *parts) {
@@ -88,7 +116,7 @@ static void record_compare(str lines, str was, struct strs *parts) {
                 continue;
             }
             str name = record_word(&line);
-            bool there = record_has(way == 0 ? was : lines, STR("part"), name, &after);
+            bool there = record_has_part(way == 0 ? was : lines, name, &after);
             if (!there || (way == 0 && !str_eq(after, line))) {
                 strs_push(parts, name);
             }
@@ -98,7 +126,7 @@ static void record_compare(str lines, str was, struct strs *parts) {
 
 static bool record_holds(const struct strs *names, str name) {
     for (size_t i = 0; i < names->len; i++) {
-        if (str_eq(names->items[i], name)) {
+        if (buildinfo_record_same(names->items[i], name)) {
             return true;
         }
     }
@@ -248,6 +276,7 @@ enum status buildinfo_record_make(const struct buildinfo_record_from *from, stru
         strs_push(&done, repo);
         if (parts.len == 0) {
             if (numbered) {
+                was.repo = repo; // by its name now, should it have moved
                 record_number(record, &was);
             }
             continue;

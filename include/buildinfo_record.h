@@ -1,5 +1,5 @@
 // The record of what a release of ix is made of (ix.md 6): each app's and part's number, when it went up and why, and
-// the fingerprints the next build compares itself with. It is in ix.exe alone, as text. anvil/builder writes it, with
+// the fingerprints the next build compares itself with. It is in ix.exe alone, as text. ix/builder writes it, with
 // this, from what it read of the program (its src/apps.c); the queue makes the tags from it; and Info is read from it.
 //
 // Its lines:
@@ -31,12 +31,16 @@ struct buildinfo_number {
 };
 // Takes the next number off a record; false when there is none left. Start with the whole record.
 bool buildinfo_record_take(str *rest, struct buildinfo_number *out);
+// A number by its repo's whole name, else by its own name under another owner: a part that moved (anvil's six to ix,
+// 2026-12-17) is the same part, and its number goes on from what a record before the move calls it.
 bool buildinfo_record_find(str record, str repo, struct buildinfo_number *out);
+// Whether two names are one part's: the same name, or the same own name under two owners.
+bool buildinfo_record_same(str a, str b);
 
 // What a build knows of the program it made.
 struct buildinfo_record_from {
     str last;    // the record of the release before: what it is compared with, and its numbers go on from
-    str pieces;  // anvil/builder's, from its src/apps.c
+    str pieces;  // ix/builder's, from its src/apps.c
     str changes; // since that release: `at <owner/repo> <commit>` for each part, and for each commit, the newest first,
                  // `change <owner/repo> <commit> said|title|nothing <words>`
     str version; // the release's: empty for any other build, which gets no numbers

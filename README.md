@@ -49,7 +49,7 @@ ldflags: >-
 
 **C** (`include/buildinfo.h`, a component of the ix world, ORD-129, ORD-151; it replaced the Rust
 crate, which is in this repository's history up to `f7f52f7`). A world component builds it in
-through anvil/builder, beside ix/base and ix/uniseg:
+through ix/builder, beside ix/base and ix/uniseg:
 
 ```c
 #include "buildinfo.h"

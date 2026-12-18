@@ -44,3 +44,21 @@ TEST(a_number_goes_up_by_one_with_a_change_and_no_other_way) {
     buf_drop(&second);
     buf_drop(&first);
 }
+
+// A part that moved to another owner goes on from its number under the old name, which the record then no longer holds.
+TEST(a_part_that_moved_keeps_its_count) {
+    struct error err = {};
+    struct buf record, said;
+    buf_init(&record, alloc_heap());
+    buf_init(&said, alloc_heap());
+    const struct buildinfo_record_from from = {.last = STR("number anvil/queue v0.1.89 - - - c\nown 4 q1\nnumber anvil/roles v0.1.5 - - - c\nown 3 r1\n"),
+                                               .pieces = STR("own ix/queue 4 q2\nown ix/roles 3 r1\n"),
+                                               .version = STR("v0.1.300"),
+                                               .built = STR("2026-12-18T00:00:00Z")};
+    CHECK(buildinfo_record_make(&from, &record, &said, &err) == status_ok);
+    CHECK(str_eq(version(&record, STR("ix/queue")), STR("v0.1.90")));
+    CHECK(str_eq(version(&record, STR("ix/roles")), STR("v0.1.5")));
+    CHECK(str_find(buf_str(&record), STR("anvil/")) == record.len);
+    buf_drop(&said);
+    buf_drop(&record);
+}
