@@ -5,6 +5,7 @@
 #include "buildinfo.h"
 
 #include "base/dates.h"
+#include "platform.h"
 
 #include <stdint.h>
 
@@ -55,29 +56,5 @@ STATUS enum status buildinfo_parse_built(str stamped, struct date_moment *at, st
 // Pacific time's offset from UTC at a moment, in seconds, by today's US rule: PST (UTC-8), and PDT (UTC-7) from
 // 2 AM on the second Sunday of March to 2 AM on the first Sunday of November.
 int32_t buildinfo_pacific_offset(int64_t unix);
-
-// ---- os.c, buildinfo's OS file (// house: os)
-
-// The image this process mapped, appended to out; false with the system's reason in out instead.
-bool buildinfo_os_executable(struct buf *out);
-
-enum buildinfo_os_found {
-    BUILDINFO_OS_FOUND,
-    BUILDINFO_OS_MISSING,
-    BUILDINFO_OS_FAILED,
-};
-
-// Whether path is there (a file or a folder). On BUILDINFO_OS_FAILED, why is appended to reason as
-// Go's os.Stat words it: the call, the path and the system's reason.
-enum buildinfo_os_found buildinfo_os_stat(str path, struct buf *reason);
-
-// The OS's path separator.
-char buildinfo_os_separator(void);
-
-// For the tests: a folder made with those above it, a file written whole, and a folder removed
-// with everything in it.
-bool buildinfo_os_make_dirs(str path);
-bool buildinfo_os_write(str path, str bytes);
-void buildinfo_os_remove_tree(str path);
 
 #endif

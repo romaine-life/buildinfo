@@ -83,7 +83,7 @@ static str lines_base(str path) {
 // dir and name with the OS's separator between them, as Go's filepath.Join puts it.
 static void lines_join(str dir, str name, struct buf *out) {
     buf_put(out, dir);
-    char sep = buildinfo_os_separator();
+    char sep = platform_path_separator();
     if (dir.len > 0 && dir.ptr[dir.len - 1] != sep && dir.ptr[dir.len - 1] != '/') {
         buf_put_byte(out, sep);
     }
@@ -101,11 +101,12 @@ void buildinfo_checkout(str repo, str repos, struct buf *out) {
     buf_init(&reason, alloc_heap());
     lines_join(repos, lines_base(repo), &dir);
     lines_join(buf_str(&dir), STR(".git"), &git);
-    enum buildinfo_os_found found = buildinfo_os_stat(buf_str(&git), &reason);
-    switch (found) {
-    case BUILDINFO_OS_FOUND: buf_put(out, buf_str(&dir)); break;
-    case BUILDINFO_OS_MISSING: buf_put(out, buildinfo_no_checkout); break;
-    case BUILDINFO_OS_FAILED: lines_unreadable(buf_str(&reason), out); break;
+    // What is there as Go's os.Stat tells it (platform's): a file or a folder, nothing, or the OS's reason.
+    switch (platform_path_stat(buf_str(&git), &reason)) {
+    case platform_there_file:
+    case platform_there_folder: buf_put(out, buf_str(&dir)); break;
+    case platform_there_nothing: buf_put(out, buildinfo_no_checkout); break;
+    case platform_there_unknown: lines_unreadable(buf_str(&reason), out); break;
     }
     buf_drop(&reason);
     buf_drop(&git);
@@ -311,7 +312,7 @@ void buildinfo_stamp_lines(struct buildinfo_stamp stamp, str repo, struct buildi
 void buildinfo_read(str repo, struct timespec now, struct allocator *a, struct buildinfo_lines *out) {
     struct buf exe;
     buf_init(&exe, alloc_heap());
-    bool ok = buildinfo_os_executable(&exe);
+    bool ok = platform_image_file(&exe);
     buildinfo_stamp_lines(buildinfo_current(), repo, (struct buildinfo_exe){.ok = ok, .text = buf_str(&exe)},
                           buildinfo_repos_root, now, a, out);
     buf_drop(&exe);

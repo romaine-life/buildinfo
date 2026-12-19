@@ -2,3 +2,7 @@
 # ix/uniseg lays the panel out by grapheme cluster and width. No versions.
 ix/base
 ix/uniseg
+# The OS: the image this process mapped, whether a checkout is there, the path separator.
+ix/platform
+# platform's core.h names logline's levels (enum logline_level) in its log calls.
+ix/logline

@@ -89,10 +89,10 @@ What a later port relies on:
   today's rule; none is that old.
 - **`BUILD_TIME`** is read as Unix seconds or as RFC 3339 (ix/builder's stamp). The calendar, RFC 3339
   and the date's words are ix/base's (`base/dates.h`); only the Pacific rule is buildinfo's.
-- **Its OS calls are in one file, `src/os.c`,** marked `// house: os` (Nelson, 2026-12-08: an
-  exception to kb c-world-platforms): the image this process mapped (QueryFullProcessImageNameW on
+- **It calls the OS through ix/platform** (kb c-world-platforms; its own `src/os.c` moved there on
+  2026-12-19): the image this process mapped (`platform_image_file`: QueryFullProcessImageNameW on
   Windows; on Linux the file execve was given, resolved by realpath), whether a checkout's `.git`
-  is there, and folders and files for the tests. Paths are UTF-8, UTF-16 to Windows.
+  is there (`platform_path_stat`, as Go's os.Stat answers), and the path separator.
 
 ## Testing
 
