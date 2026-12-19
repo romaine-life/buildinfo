@@ -87,8 +87,8 @@ What a later port relies on:
   PDT from 2 AM on the second Sunday of March to 2 AM on the first Sunday of November. The Rust
   carried the whole IANA database (jiff's tzdb) to show one zone. A stamp from before 2007 shows by
   today's rule; none is that old.
-- **`BUILD_TIME`** is read as Unix seconds or as RFC 3339 the way Go's `time.Parse` reads it, with
-  Go's error words.
+- **`BUILD_TIME`** is read as Unix seconds or as RFC 3339 (ix/builder's stamp). The calendar, RFC 3339
+  and the date's words are ix/base's (`base/dates.h`); only the Pacific rule is buildinfo's.
 - **Its OS calls are in one file, `src/os.c`,** marked `// house: os` (Nelson, 2026-12-08: an
   exception to kb c-world-platforms): the image this process mapped (QueryFullProcessImageNameW on
   Windows; on Linux the file execve was given, resolved by realpath), whether a checkout's `.git`

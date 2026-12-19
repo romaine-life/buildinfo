@@ -4,6 +4,8 @@
 
 #include "buildinfo.h"
 
+#include "base/dates.h"
+
 #include <stdint.h>
 
 // A value that is missing: a local build's.
@@ -46,31 +48,13 @@ void buildinfo_checkout(str repo, str repos, struct buf *out);
 
 // ---- pacific.c
 
-// A moment: seconds since 1970-01-01 UTC and the nanoseconds after them.
-struct buildinfo_instant {
-    int64_t seconds;
-    int32_t nanos;
-};
+// The build's time: Unix seconds, or RFC 3339 as ix/builder stamps BUILD_TIME (base's date_rfc3339_parse), in
+// UTC. err says why not.
+STATUS enum status buildinfo_parse_built(str stamped, struct date_moment *at, struct error *err);
 
-// The build's time: Unix seconds, as the release suite stamps BUILD_TIME, or RFC 3339, as the Go
-// builds were stamped, read as Go's time.Parse reads it. err says why not, in Go's words.
-STATUS enum status buildinfo_parse_built(str stamped, struct buildinfo_instant *at, struct error *err);
-
-// A moment's wall clock in Pacific time.
-struct buildinfo_wall {
-    int64_t year;
-    int month; // 1 to 12
-    int day;
-    int hour;
-    int minute;
-};
-
-// The moment in Pacific time, by today's US rule: PST (UTC-8), and PDT (UTC-7) from 2 AM on the
-// second Sunday of March to 2 AM on the first Sunday of November.
-struct buildinfo_wall buildinfo_pacific(int64_t seconds);
-
-// s as Go's strconv.Quote writes it, appended to out.
-void buildinfo_quote(str s, struct buf *out);
+// Pacific time's offset from UTC at a moment, in seconds, by today's US rule: PST (UTC-8), and PDT (UTC-7) from
+// 2 AM on the second Sunday of March to 2 AM on the first Sunday of November.
+int32_t buildinfo_pacific_offset(int64_t unix);
 
 // ---- os.c, buildinfo's OS file (// house: os)
 

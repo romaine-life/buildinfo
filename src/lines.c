@@ -12,9 +12,6 @@ static void lines_unreadable(str why, struct buf *out) {
     buf_put(out, why);
 }
 
-static const char *const lines_months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                                           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-
 // n of unit ago, in words.
 static void lines_ago(int64_t n, const char *unit, struct buf *out) {
     if (n == 1) {
@@ -43,30 +40,26 @@ void buildinfo_built_at(str stamped, struct timespec now, struct buf *out) {
         buf_put(out, buildinfo_unstamped);
         return;
     }
-    struct buildinfo_instant at;
+    struct date_moment at;
     struct error err;
     if (buildinfo_parse_built(stamped, &at, &err) != status_ok) {
         lines_unreadable(error_text(&err), out);
         return;
     }
-    // Go's "Jan 2, 3:04 PM", with ", 2006" after the day when the year isn't this one; Go writes
-    // a year before 1 as -0001, at least four digits after its sign.
-    struct buildinfo_wall local = buildinfo_pacific(at.seconds);
-    struct buildinfo_wall today = buildinfo_pacific((int64_t)now.tv_sec);
-    buf_format(out, "%s %d", lines_months[local.month - 1], local.day);
-    if (local.year != today.year) {
-        long long year = local.year < 0 ? -(long long)local.year : (long long)local.year;
-        buf_format(out, ", %s%04lld", local.year < 0 ? "-" : "", year);
-    }
-    int hour12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
-    buf_format(out, ", %d:%02d %s Pacific (", hour12, local.minute, local.hour < 12 ? "AM" : "PM");
+    // Go's "Jan 2, 3:04 PM", with ", 2006" after the day when the year isn't this one.
+    at.offset = buildinfo_pacific_offset(at.unix);
+    struct date_moment today = {.unix = (int64_t)now.tv_sec};
+    today.offset = buildinfo_pacific_offset(today.unix);
+    bool this_year = date_wall_of(at).year == date_wall_of(today).year;
+    date_format(out, at, this_year ? "Jan 2, 3:04 PM" : "Jan 2, 2006, 3:04 PM");
+    buf_put(out, STR(" Pacific ("));
     // Go's Sub keeps nanoseconds, so a build 59.5 seconds ago is under a minute, and holds them in
     // an int64, so a gap past about 292 years reads as that much.
     int64_t seconds = 0, nanos = 0;
-    bool over = ckd_sub(&seconds, (int64_t)now.tv_sec, at.seconds) || ckd_mul(&nanos, seconds, 1000000000) ||
+    bool over = ckd_sub(&seconds, (int64_t)now.tv_sec, at.unix) || ckd_mul(&nanos, seconds, 1000000000) ||
                 ckd_add(&nanos, nanos, (int64_t)now.tv_nsec - at.nanos);
     if (over) {
-        nanos = (int64_t)now.tv_sec < at.seconds ? INT64_MIN : INT64_MAX;
+        nanos = (int64_t)now.tv_sec < at.unix ? INT64_MIN : INT64_MAX;
     }
     lines_elapsed(nanos, out);
     buf_put_byte(out, ')');
