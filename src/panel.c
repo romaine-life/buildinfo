@@ -1,6 +1,8 @@
 // The info panel laid out as plain rows, by grapheme cluster and width (ix/uniseg).
 #include "buildinfo_internal.h"
 
+#include "base/utf8.h"
+
 #include "uniseg.h"
 
 static struct buf *panel_push(struct buildinfo_rows *rows) {
@@ -51,23 +53,6 @@ static void panel_first(str s, size_t width, struct buildinfo_rows *rows) {
     panel_truncate(rows, at + 1);
 }
 
-// s with every control character (Unicode's Cc: C0, DEL and C1) a space, so an error's text can't
-// move the cursor or break a row.
-static void panel_clean(str s, struct buf *out) {
-    for (size_t i = 0; i < s.len; i++) {
-        unsigned char c = (unsigned char)s.ptr[i];
-        if (c < 0x20 || c == 0x7f) {
-            buf_put_byte(out, ' ');
-        } else if (c == 0xc2 && i + 1 < s.len && (unsigned char)s.ptr[i + 1] >= 0x80 &&
-                   (unsigned char)s.ptr[i + 1] <= 0x9f) {
-            buf_put_byte(out, ' ');
-            i++;
-        } else {
-            buf_put_byte(out, (char)c);
-        }
-    }
-}
-
 static void panel_spaces(struct buf *b, size_t n) {
     for (size_t i = 0; i < n; i++) {
         buf_put_byte(b, ' ');
@@ -91,7 +76,7 @@ void buildinfo_panel(const struct buildinfo_line *lines, size_t count, size_t wi
     buf_init(&text, alloc_heap());
     for (size_t i = 0; i < count; i++) {
         buf_clear(&value);
-        panel_clean(lines[i].value, &value);
+        utf8_blank_controls(&value, lines[i].value);
         if (width < column + 16) {
             buf_clear(&text);
             if (lines[i].label.len > 0) { // none: it goes on from the one above

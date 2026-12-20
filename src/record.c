@@ -6,33 +6,21 @@
 
 #define RECORD_HEAD "ix-record 1\n"
 
-static str record_line(str *rest) {
-    str line = str_slice(*rest, 0, str_find(*rest, STR("\n")));
-    *rest = str_slice(*rest, line.len < rest->len ? line.len + 1 : line.len, rest->len);
-    return line;
-}
-
-static str record_word(str *line) {
-    str word = str_slice(*line, 0, str_find(*line, STR(" ")));
-    *line = str_slice(*line, word.len < line->len ? word.len + 1 : word.len, line->len);
-    return word;
-}
-
 bool buildinfo_record_take(str *rest, struct buildinfo_number *out) {
     while (rest->len > 0) {
-        str line = record_line(rest);
-        if (!str_eq(record_word(&line), STR("number"))) {
+        str line = str_cut(rest, STR("\n"));
+        if (!str_eq(str_cut(&line, STR(" ")), STR("number"))) {
             continue;
         }
-        *out = (struct buildinfo_number){.repo = record_word(&line)};
-        out->version = record_word(&line);
-        out->before = record_word(&line);
-        out->ix = record_word(&line);
-        out->built = record_word(&line);
-        out->commit = record_word(&line);
+        *out = (struct buildinfo_number){.repo = str_cut(&line, STR(" "))};
+        out->version = str_cut(&line, STR(" "));
+        out->before = str_cut(&line, STR(" "));
+        out->ix = str_cut(&line, STR(" "));
+        out->built = str_cut(&line, STR(" "));
+        out->commit = str_cut(&line, STR(" "));
         str all = *rest;
         while (rest->len > 0 && !str_starts_with(*rest, STR("number ")) && !str_starts_with(*rest, STR("end"))) {
-            (void)record_line(rest);
+            (void)str_cut(rest, STR("\n"));
         }
         out->lines = str_slice(all, 0, all.len - rest->len);
         return true;
@@ -65,8 +53,8 @@ bool buildinfo_record_find(str record, str repo, struct buildinfo_number *out) {
 // The line of lines that starts with word and then name (or word alone, for no name): what follows.
 static bool record_has(str lines, str word, str name, str *after) {
     while (lines.len > 0) {
-        str line = record_line(&lines);
-        if (str_eq(record_word(&line), word) && (name.len == 0 || str_eq(record_word(&line), name))) {
+        str line = str_cut(&lines, STR("\n"));
+        if (str_eq(str_cut(&line, STR(" ")), word) && (name.len == 0 || str_eq(str_cut(&line, STR(" ")), name))) {
             *after = line;
             return true;
         }
@@ -97,8 +85,8 @@ static bool record_has_part(str lines, str name, str *after) {
         return true;
     }
     while (lines.len > 0) {
-        str line = record_line(&lines);
-        if (str_eq(record_word(&line), STR("part")) && buildinfo_record_same(record_word(&line), name)) {
+        str line = str_cut(&lines, STR("\n"));
+        if (str_eq(str_cut(&line, STR(" ")), STR("part")) && buildinfo_record_same(str_cut(&line, STR(" ")), name)) {
             *after = line;
             return true;
         }
@@ -111,11 +99,11 @@ static bool record_has_part(str lines, str name, str *after) {
 static void record_compare(str lines, str was, struct strs *parts) {
     for (int way = 0; way < 2; way++) {
         for (str rest = way == 0 ? lines : was; rest.len > 0;) {
-            str line = record_line(&rest), after;
-            if (!str_eq(record_word(&line), STR("part"))) {
+            str line = str_cut(&rest, STR("\n")), after;
+            if (!str_eq(str_cut(&line, STR(" ")), STR("part"))) {
                 continue;
             }
-            str name = record_word(&line);
+            str name = str_cut(&line, STR(" "));
             bool there = record_has_part(way == 0 ? was : lines, name, &after);
             if (!there || (way == 0 && !str_eq(after, line))) {
                 strs_push(parts, name);
@@ -140,11 +128,11 @@ static void record_changes(str changes, str repo, const struct strs *parts, stru
     size_t said = 0, more = 0, quiet = 0;
     for (size_t look = 0; look < 4; look++) {
         for (str rest = changes; rest.len > 0;) {
-            str line = record_line(&rest);
-            if (!str_eq(record_word(&line), STR("change"))) {
+            str line = str_cut(&rest, STR("\n"));
+            if (!str_eq(str_cut(&line, STR(" ")), STR("change"))) {
                 continue;
             }
-            str whose = record_word(&line), commit = record_word(&line), kind = record_word(&line);
+            str whose = str_cut(&line, STR(" ")), commit = str_cut(&line, STR(" ")), kind = str_cut(&line, STR(" "));
             if (!str_eq(kind, kinds[look / 2]) || str_eq(whose, repo) != (look % 2 == 0) || !record_holds(parts, whose)) {
                 continue;
             }
@@ -159,11 +147,11 @@ static void record_changes(str changes, str repo, const struct strs *parts, stru
     struct strs whose_quiet;
     strs_init(&whose_quiet, alloc_heap());
     for (str rest = changes; rest.len > 0;) {
-        str line = record_line(&rest);
-        if (str_eq(record_word(&line), STR("change"))) {
-            str whose = record_word(&line);
-            (void)record_word(&line);
-            if (str_eq(record_word(&line), STR("nothing")) && record_holds(parts, whose)) {
+        str line = str_cut(&rest, STR("\n"));
+        if (str_eq(str_cut(&line, STR(" ")), STR("change"))) {
+            str whose = str_cut(&line, STR(" "));
+            (void)str_cut(&line, STR(" "));
+            if (str_eq(str_cut(&line, STR(" ")), STR("nothing")) && record_holds(parts, whose)) {
                 quiet++;
                 if (!record_holds(&whose_quiet, whose)) {
                     strs_push(&whose_quiet, whose);
@@ -198,14 +186,14 @@ static void record_number(struct buf *out, const struct buildinfo_number *n) {
 // The pieces' lines of one app or part: its name, whether it is an app, and its own lines.
 static bool record_made(str *rest, str *repo, bool *app, str *lines) {
     while (rest->len > 0) {
-        str line = record_line(rest), word = record_word(&line);
-        *repo = record_word(&line);
+        str line = str_cut(rest, STR("\n")), word = str_cut(&line, STR(" "));
+        *repo = str_cut(&line, STR(" "));
         *app = str_eq(word, STR("app"));
         *lines = line;
         if (*app) {
             str all = *rest;
             while (rest->len > 0 && !str_starts_with(*rest, STR("app ")) && !str_starts_with(*rest, STR("own "))) {
-                (void)record_line(rest);
+                (void)str_cut(rest, STR("\n"));
             }
             *lines = str_slice(all, 0, all.len - rest->len);
             return true;
@@ -246,7 +234,7 @@ enum status buildinfo_record_make(const struct buildinfo_record_from *from, stru
     if (numbered) {
         buf_format(record, RECORD_HEAD "ix %.*s %.*s\n", (int)from->version.len, from->version.ptr, (int)from->built.len, from->built.ptr);
         for (rest = from->changes; rest.len > 0;) {
-            str line = record_line(&rest);
+            str line = str_cut(&rest, STR("\n"));
             if (str_starts_with(line, STR("at "))) {
                 buf_put(record, line);
                 buf_put_byte(record, '\n');
