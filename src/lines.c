@@ -47,9 +47,9 @@ void buildinfo_built_at(str stamped, struct timespec now, struct buf *out) {
         return;
     }
     // Go's "Jan 2, 3:04 PM", with ", 2006" after the day when the year isn't this one.
-    at.offset = buildinfo_pacific_offset(at.unix);
+    at.offset = date_us_pacific_offset(at.unix);
     struct date_moment today = {.unix = (int64_t)now.tv_sec};
-    today.offset = buildinfo_pacific_offset(today.unix);
+    today.offset = date_us_pacific_offset(today.unix);
     bool this_year = date_wall_of(at).year == date_wall_of(today).year;
     date_format(out, at, this_year ? "Jan 2, 3:04 PM" : "Jan 2, 2006, 3:04 PM");
     buf_put(out, STR(" Pacific ("));

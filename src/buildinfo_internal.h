@@ -47,14 +47,10 @@ void buildinfo_built_at(str stamped, struct timespec now, struct buf *out);
 // The Checkout line's value: repos joined with the repo's name when it holds .git.
 void buildinfo_checkout(str repo, str repos, struct buf *out);
 
-// ---- pacific.c
+// ---- built.c
 
 // The build's time: Unix seconds, or RFC 3339 as ix/builder stamps BUILD_TIME (base's date_rfc3339_parse), in
 // UTC. err says why not.
 STATUS enum status buildinfo_parse_built(str stamped, struct date_moment *at, struct error *err);
-
-// Pacific time's offset from UTC at a moment, in seconds, by today's US rule: PST (UTC-8), and PDT (UTC-7) from
-// 2 AM on the second Sunday of March to 2 AM on the first Sunday of November.
-int32_t buildinfo_pacific_offset(int64_t unix);
 
 #endif

@@ -83,12 +83,12 @@ What a later port relies on:
   compiles, so a release's new stamps recompile only what hands them over (ORD-71). The first call
   wins and later ones are ignored; it is safe from any thread. Before it, every value is a local
   build's.
-- **Pacific time is today's US rule, written in `src/pacific.c`** (at-claude, 2026-12-08): PST, and
+- **Pacific time is ix/base's** (`date_us_pacific_offset`, base/dates.h): today's US rule, PST, and
   PDT from 2 AM on the second Sunday of March to 2 AM on the first Sunday of November. The Rust
-  carried the whole IANA database (jiff's tzdb) to show one zone. A stamp from before 2007 shows by
-  today's rule; none is that old.
-- **`BUILD_TIME`** is read as Unix seconds or as RFC 3339 (ix/builder's stamp). The calendar, RFC 3339
-  and the date's words are ix/base's (`base/dates.h`); only the Pacific rule is buildinfo's.
+  carried the whole IANA database (jiff's tzdb) to show one zone; buildinfo kept the rule itself
+  until base had it (2026-12-19). A stamp from before 2007 shows by today's rule; none is that old.
+- **`BUILD_TIME`** is read as Unix seconds or as RFC 3339 (ix/builder's stamp), in `src/built.c`. The
+  calendar, RFC 3339, Pacific time and the date's words are ix/base's (`base/dates.h`).
 - **It calls the OS through ix/platform** (kb c-world-platforms; its own `src/os.c` moved there on
   2026-12-19): the image this process mapped (`platform_image_file`: QueryFullProcessImageNameW on
   Windows; on Linux the file execve was given, resolved by realpath), whether a checkout's `.git`
