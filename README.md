@@ -1,21 +1,20 @@
 # buildinfo
 
-> A library of [ordos](https://forgejo.romaine.life/ix/ix): ordos is its first consumer,
-> and what ordos needs decides a change here. Repositories outside ordos use it too, from
-> `forgejo.romaine.life/ix/buildinfo`; what they need comes second.
+> A library of [ordos](https://forgejo.romaine.life/ix/ix): ordos is its consumer, and what ordos
+> needs decides a change here.
 
-What a home Go program was built from. The release suite stamps the release, its repository,
-the Forgejo server and the build time into this package with `-ldflags -X`, by the names it
-stamps every Go release with
-([pipeline-templates](https://forgejo.romaine.life/romaine-life/pipeline-templates)'
-`suites/go/build.mjs`); a local build leaves them empty and says so.
+What a world role was built from: its stamp (the release, its repository, the server, the commit
+and when it was built), which the world hands it when it starts.
 
-- `Version` and `Tag`: the release CI stamped (`Tag` is empty for a local build).
-- `AnswerVersion`: a program run with `--version` alone writes its release and returns, so
-  every program carries the release it came from (PIPT-48).
-- `Read`: the lines of a terminal app's palette "info" panel: its repo and link, version,
-  build time in Pacific time, where it runs from (the image the process mapped, so the
-  `current` junction doesn't hide the release) and its checkout under `D:\repos`.
+- `buildinfo_answer_version`: a role run with `--version` alone writes its release and returns, so
+  every role carries the release it came from (PIPT-48).
+- `buildinfo_read` and `buildinfo_panel`: the lines and layout of a terminal app's palette "info"
+  panel: its repo and link, version, build time in Pacific time, where it runs from (the image the
+  process mapped, so the `current` junction doesn't hide the release) and its checkout under
+  `D:\repos`.
+
+The Go package `buildinfo` went (SES-1020): the only program importing it, ix/agent-guidance, is archived.
+Its last state is the commit before the one that removed it; its tags stay where they are.
 
 It joins at-home-tools' and agent-tools' `buildinfo` packages, which were one copy each,
 until shared packages got repositories of their own
@@ -24,31 +23,8 @@ until shared packages got repositories of their own
 
 ## Using it
 
-```text
-require forgejo.romaine.life/ix/buildinfo v0.1.1
-```
-
-```go
-import "forgejo.romaine.life/ix/buildinfo"
-
-func main() {
-    if buildinfo.AnswerVersion(os.Args[1:], os.Stdout) {
-        return
-    }
-    ...
-}
-```
-
-A program's `.goreleaser.yaml` stamps it:
-
-```yaml
-ldflags: >-
-  -s -w
-  {{ if isEnvSet "VERSION" }}-X forgejo.romaine.life/ix/buildinfo.version={{ .Env.VERSION }}{{ end }}
-```
-
-**C** (`include/buildinfo.h`, a component of the ix world, ORD-129, ORD-151; it replaced the Rust
-crate, which is in this repository's history up to `f7f52f7`). A world component builds it in
+`include/buildinfo.h` is a component of the ix world (ORD-129, ORD-151). It replaced the Rust
+crate, which is in this repository's history up to `f7f52f7`. A world component builds it in
 through ix/builder, beside ix/base and ix/uniseg:
 
 ```c
@@ -66,7 +42,7 @@ if (buildinfo_answer_version(args, count, &out)) {
 }
 ```
 
-| Go | C |
+| Go (gone) | C |
 | --- | --- |
 | `AnswerVersion(args, out) bool` | `buildinfo_answer_version(args, count, out)`, appending to a `struct buf` |
 | `Version()`, `Tag()` | `buildinfo_version()`, `buildinfo_tag()`, and `buildinfo_repo()`, `buildinfo_server()`, `buildinfo_commit()`, `buildinfo_built()` |
@@ -96,12 +72,9 @@ What a later port relies on:
 
 ## Testing
 
-`go test ./...` for the Go. The C's tests are `test/*.c`, on the builder's harness; the C suite
+The tests are `test/*.c`, on the builder's harness; the C suite
 (pipeline-templates `suites/c`) builds them and runs them under the sanitizers on Windows and Linux.
 
 ## Shipping
 
-A library: the `release-module` topic in pipeline-templates' `fleet.json` tags each merge that
-changes the code, and every fleet repository whose `go.mod` requires it gets a take-up.
-Forgejo pushes it to its public GitHub copy, which `proxy.golang.org` serves to builds
-outside CI.
+The C is built into ix.exe by the world (kb c-world-birth-playbook), not taken by tag.
