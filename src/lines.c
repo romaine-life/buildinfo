@@ -175,6 +175,85 @@ static void lines_changed(const struct buildinfo_number *n, struct buildinfo_lin
     }
 }
 
+// Whether text has word among those with a space on either side.
+static bool lines_has(const struct buf *text, str word) {
+    struct buf spaced;
+    buf_init(&spaced, alloc_heap());
+    buf_format(&spaced, " %.*s ", (int)word.len, word.ptr);
+    bool has = str_find(buf_str(text), buf_str(&spaced)) < text->len;
+    buf_drop(&spaced);
+    return has;
+}
+
+// Each of words, up to a space, that isn't there yet.
+static void lines_gather(struct buf *there, str words) {
+    while (words.len > 0) {
+        str word = lines_short(lines_word(&words, STR(" ")));
+        if (!lines_has(there, word)) {
+            buf_put(there, word);
+            buf_put_byte(there, ' ');
+        }
+    }
+}
+
+// The words of there, a comma between, after start; nothing for none.
+static void lines_listed(const struct buf *there, const char *start, struct buf *out) {
+    const char *before = start;
+    for (str rest = str_slice(buf_str(there), 1, there->len - 1); rest.len > 0; before = ", ") {
+        str word = lines_word(&rest, STR(" "));
+        buf_format(out, "%s%.*s", before, (int)word.len, word.ptr);
+    }
+    if (there->len > 1) {
+        buf_put_byte(out, '\n');
+    }
+}
+
+void buildinfo_release_changed(str record, str version, struct buf *out) {
+    // A change is known by its part and its commit, as the parts of many apps are the same ones.
+    struct buf said, quiet;
+    buf_init(&said, alloc_heap());
+    buf_init(&quiet, alloc_heap());
+    buf_put_byte(&said, ' ');
+    buf_put_byte(&quiet, ' ');
+    const size_t from = out->len;
+    struct buildinfo_number n;
+    for (str rest = record; buildinfo_record_take(&rest, &n);) {
+        if (!str_eq(n.ix, version)) {
+            continue;
+        }
+        for (str lines = n.lines; lines.len > 0;) {
+            str line = lines_word(&lines, STR("\n")), word = lines_word(&line, STR(" "));
+            if (str_eq(word, STR("quiet"))) {
+                (void)lines_word(&line, STR(" "));
+                lines_gather(&quiet, line);
+            } else if (str_eq(word, STR("change"))) {
+                str whose = lines_word(&line, STR(" ")), commit = lines_word(&line, STR(" "));
+                struct buf which;
+                buf_init(&which, alloc_heap());
+                buf_format(&which, "%.*s@%.*s", (int)whose.len, whose.ptr, (int)commit.len, commit.ptr);
+                if (!lines_has(&said, buf_str(&which))) {
+                    buf_format(&said, "%.*s ", (int)which.len, which.ptr);
+                    whose = lines_short(whose);
+                    buf_format(out, "%.*s (%.*s)\n", (int)line.len, line.ptr, (int)whose.len, whose.ptr);
+                }
+                buf_drop(&which);
+            }
+        }
+    }
+    lines_listed(&quiet, "Nothing you'd notice: ", out);
+    if (out->len == from) {
+        buf_put(out, STR("nothing was said of it\n"));
+    }
+    for (str rest = record; buildinfo_record_take(&rest, &n);) {
+        if (str_eq(n.ix, version)) {
+            str name = lines_short(n.repo);
+            buf_format(out, "%.*s %.*s\n", (int)name.len, name.ptr, (int)n.version.len, n.version.ptr);
+        }
+    }
+    buf_drop(&quiet);
+    buf_drop(&said);
+}
+
 static uint64_t lines_number(str digits) {
     uint64_t n = 0;
     for (size_t i = 0; i < digits.len && digits.ptr[i] >= '0' && digits.ptr[i] <= '9' && n < UINT64_MAX / 100; i++) {

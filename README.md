@@ -12,6 +12,7 @@ and when it was built), which the world hands it when it starts.
   panel: its repo and link, version, build time in Pacific time, where it runs from (the image the
   process mapped, so the `current` junction doesn't hide the release) and its checkout under
   `D:\repos`.
+- `buildinfo_release_changed`: what a release changed for whoever uses ix, each change said once, in that panel's words.
 
 The Go package `buildinfo` went (SES-1020): the only program importing it, ix/agent-guidance, is archived.
 Its last state is the commit before the one that removed it; its tags stay where they are.

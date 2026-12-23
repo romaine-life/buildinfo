@@ -1,4 +1,5 @@
 // A wrong number can't be taken back: each goes up by one when its app or part changed, and not otherwise.
+#include "buildinfo.h"
 #include "buildinfo_record.h"
 
 #include <test_harness.h>
@@ -43,6 +44,20 @@ TEST(a_number_goes_up_by_one_with_a_change_and_no_other_way) {
     buf_drop(&said);
     buf_drop(&second);
     buf_drop(&first);
+}
+
+// A release's words for the whole of ix: a change two apps got is said once, and a number that came before isn't its.
+TEST(a_release_says_each_change_once) {
+    struct buf said;
+    buf_init(&said, alloc_heap());
+    buildinfo_release_changed(STR("number ix/tuner v0.1.11 v0.1.10 v0.1.201 - c\nchange ix/core d It hears low notes\nquiet 2 ix/core ix/tui\n"
+                                  "number ix/looper v3.6a.129 v3.6a.128 v0.1.201 - c\nchange ix/core d It hears low notes\n"
+                                  "change ix/looper e Its keys are bigger\nquiet 1 ix/tui\n"
+                                  "number ix/core v0.1.0 - v0.1.200 - c\nchange ix/core b An old one\nend\n"),
+                              STR("v0.1.201"), &said);
+    CHECK(str_eq(buf_str(&said), STR("It hears low notes (core)\nIts keys are bigger (looper)\n"
+                                     "Nothing you'd notice: core, tui\ntuner v0.1.11\nlooper v3.6a.129\n")));
+    buf_drop(&said);
 }
 
 // A part that moved to another owner goes on from its number under the old name, which the record then no longer holds.
