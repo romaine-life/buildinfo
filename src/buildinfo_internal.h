@@ -5,7 +5,6 @@
 #include "buildinfo.h"
 
 #include "base/dates.h"
-#include "platform.h"
 
 #include <stdint.h>
 
