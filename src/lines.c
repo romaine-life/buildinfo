@@ -1,6 +1,8 @@
 // What an app's Info says (buildinfo.h): read from the stamp and the release's record.
 #include "buildinfo_internal.h"
 #include "buildinfo_record.h"
+#include "platform/core.h"
+#include "platform/file.h"
 
 #include <stdckdint.h>
 
