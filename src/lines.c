@@ -3,11 +3,11 @@
 #include "buildinfo_record.h"
 #include "platform/core.h"
 #include "platform/file.h"
+#include "platform/folders.h"
 
 #include <stdckdint.h>
 
 const str buildinfo_no_checkout = STR("no checkout on this PC");
-const str buildinfo_repos_root = STR("D:\\repos");
 
 static void lines_unreadable(str why, struct buf *out) {
     buf_put(out, STR("could not be read: "));
@@ -395,7 +395,7 @@ void buildinfo_read(str repo, struct timespec now, struct allocator *a, struct b
     buf_init(&exe, alloc_heap());
     bool ok = platform_image_file(&exe);
     buildinfo_stamp_lines(buildinfo_current(), repo, (struct buildinfo_exe){.ok = ok, .text = buf_str(&exe)},
-                          buildinfo_repos_root, now, a, out);
+                          platform_folder(platform_folder_repos), now, a, out);
     buf_drop(&exe);
 }
 

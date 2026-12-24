@@ -12,8 +12,6 @@
 extern const str buildinfo_unstamped;
 // The Checkout line when the repository has no checkout here.
 extern const str buildinfo_no_checkout;
-// Where the checkouts are.
-extern const str buildinfo_repos_root;
 
 // ---- stamp.c
 
