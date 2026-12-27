@@ -8,6 +8,7 @@
 //   at <owner/repo> <commit>       where each part is in this release
 //   change|beside <owner/repo> <commit> said|title|nothing <words>   each commit since the release before, as the build was given it:
 //                                  what this release changed, whether a number goes up with it or not (an app's part that only the house runs has none)
+//   (a line of blanks: up to here it is as long in each release, whatever was committed)
 //   number <owner/repo> <version> <the one before> <the ix it came with> <built> <commit>
 //     own <bytes> <fingerprint>    what the program takes of a part that is no app
 //     part <name> <bytes> <fingerprint>   for an app, what it takes of each, its own among them

@@ -5,6 +5,9 @@
 #include <stdckdint.h>
 
 #define RECORD_HEAD "ix-record 1\n"
+// What comes before the numbers is filled up to this, or to twice, so the record is as long in the next release: genesis knows a release that
+// changes nothing on the PCs by ix's bytes with the record blanked, and a record of another length would move what lies behind it.
+#define RECORD_ROOM ((size_t)32 * 1024)
 
 bool buildinfo_record_take(str *rest, struct buildinfo_number *out) {
     while (rest->len > 0) {
@@ -240,6 +243,10 @@ enum status buildinfo_record_make(const struct buildinfo_record_from *from, stru
                 buf_put_byte(record, '\n');
             }
         }
+        do {
+            buf_put_byte(record, ' ');
+        } while ((record->len + 1) % RECORD_ROOM != 0);
+        buf_put_byte(record, '\n');
     }
     str repo, made;
     bool app;
