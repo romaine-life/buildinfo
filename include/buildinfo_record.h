@@ -6,6 +6,8 @@
 //   ix-record 1
 //   ix <version> <built>
 //   at <owner/repo> <commit>       where each part is in this release
+//   change|beside <owner/repo> <commit> said|title|nothing <words>   each commit since the release before, as the build was given it:
+//                                  what this release changed, whether a number goes up with it or not (an app's part that only the house runs has none)
 //   number <owner/repo> <version> <the one before> <the ix it came with> <built> <commit>
 //     own <bytes> <fingerprint>    what the program takes of a part that is no app
 //     part <name> <bytes> <fingerprint>   for an app, what it takes of each, its own among them
@@ -42,7 +44,8 @@ struct buildinfo_record_from {
     str last;    // the record of the release before: what it is compared with, and its numbers go on from
     str pieces;  // ix/builder's, from its src/apps.c
     str changes; // since that release: `at <owner/repo> <commit>` for each part, and for each commit, the newest first,
-                 // `change <owner/repo> <commit> said|title|nothing <words>`
+                 // `change <owner/repo> <commit> said|title|nothing <words>`; `beside` for one that touches none of
+                 // the part's code, but a test, a tool or a page: no number says it
     str version; // the release's: empty for any other build, which gets no numbers
     str built;
 };
