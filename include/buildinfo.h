@@ -58,8 +58,8 @@ str buildinfo_commit(void);
 str buildinfo_built(void);
 // Its record; empty for a local build.
 str buildinfo_record(void);
-// What the release version changed, of its record, a line each, in Info's words: what was said of each change, once however
-// many apps it reached, whose changes had nothing you'd notice, then each number that went up with it. Appended to out;
+// What the release version changed, of its record, a line each: what was said of each commit since the release before, to a test, a
+// tool or a page too, whose changes had nothing you'd notice, then each number that went up with it. Appended to out;
 // "nothing was said of it" when there is none.
 void buildinfo_release_changed(str record, str version, struct buf *out);
 // Its doors, as given; empty when none of its parts declares any.
